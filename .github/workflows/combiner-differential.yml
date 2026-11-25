@@ -72,4 +72,6 @@ jobs:
         with:
           prefix-key: v1-rust
 
-      - run: just test-differential
+      - run: cargo build -p odis-combiner
+
+      - run: ODIS_RUST_COMBINER_BIN="$PWD/target/debug/odis-combiner" corepack yarn --cwd=apps/combiner test:differential
