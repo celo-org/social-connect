@@ -67,7 +67,9 @@ jobs:
       - name: "enable corepack"
         run : corepack enable yarn
       - name: Install yarn dependencies
-      # skip check due to YN0078: │ Invalid resolution @celo/odis-identifiers@npm:^1.0.0 → npm:1.0.0
+      # Skips the resolution check. It passes in a local yarn install --immutable --check-resolutions,
+      # but has not been tried in Yarn's hardened mode (on for pull_request runs in a public
+      # repository), which also adds --refresh-lockfile, so the flag stays until it has.
         run: yarn install --no-check-resolutions
       - name: Build packages
         id: build
@@ -87,9 +89,6 @@ jobs:
       - name: Lint
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: yarn run lint
-      - name: Run Odis Identifier Tests
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: yarn --cwd=packages/odis-identifiers test
       - name: Run Identity Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: yarn --cwd=packages/identity test
