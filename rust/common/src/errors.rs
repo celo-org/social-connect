@@ -1,5 +1,5 @@
 //! The TS services' error and warning strings, byte for byte
-//! (`packages/common/src/interfaces/errors.ts`).
+//! (`odis-combiner-4.0.5:packages/common/src/interfaces/errors.ts`).
 
 pub const UNKNOWN_ERROR: &str = "CELO_ODIS_ERR_00 Something went wrong";
 pub const DATABASE_INSERT_FAILURE: &str = "CELO_ODIS_ERR_02 DB_ERR Failed to insert database entry";
