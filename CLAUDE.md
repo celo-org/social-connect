@@ -117,7 +117,7 @@ rust/signer/src/
   crypto.rs               # BLS blind partial signature (bls12-377 G2Scheme)
   errors.rs               # OdisError → HTTP status + JSON error response
   metrics.rs              # Prometheus recorder + http_metrics_layer middleware, upkeep task
-  logging.rs              # Log output as text or JSON (LOG_FORMAT)
+  logging.rs              # Log output as text or JSON (LOG_FORMAT), request trace layer of both services
   account_service/        # Trait + impls: mock, on-chain client, caching (moka), metered
   key_management/         # Trait + impls: mock (dev key shares), Google Secret Manager
   request_service/        # Trait + impls: SQLite (WAL mode), Postgres, legacy TS->canonical ETL, metered
@@ -176,6 +176,7 @@ A combiner uses Rust and TS signers side by side, so a request the combiner forw
 - Both backends share one canonical `requests`/`accounts` schema; addresses are stored EIP-55 checksummed (`Address::to_string()`).
 - A query is charged once per account, so `requests` has one row per `(caller_address, blinded_query)`, never one per key version. The row keeps the signature and the key version that made it (`key_version`, NULL when unknown: TS imports). `/sign` serves the stored signature only when that version equals the request's resolved version; otherwise it signs again and `record_request` reports the query as already charged. Do not infer a version for a NULL row.
 - Postgres can import legacy TS-signer data (`accountsOnChain`/`requestsOnChain`) into the canonical schema when `MIGRATE_LEGACY_DATA=true`: a one-time, marker-guarded, transactional ETL that re-checksums addresses, drops NULL-signature rows, sums quota across address casings, and keeps the latest duplicate request. It never runs twice (guarded by a `legacy_migration` marker row). Without the flag, the signer refuses to start on a database that holds legacy tables but no marker row. See `request_service/legacy_migration.rs`.
+- Both routers take their request trace layer from `logging::http_trace_layer()`, which logs a 5xx response at ERROR as `response failed`. A handler whose 5xx is the intended answer, as the 503 of the domain stubs, puts `ExpectedServerError` into the response's extensions and logs the request at INFO itself. Set the marker in the handler, not on an error type, so a real failure with the same status is still logged.
 - Service traits (`AccountService`, `PnpRequestService`, `KeyProvider`) behind `Arc<dyn Trait>` in `AppState` for testability
 - Each service has a metered wrapper adding Prometheus counters/histograms
 - Integration tests use `tower::ServiceExt::oneshot` with real SQLite (not mocked); the Postgres backend and ETL are tested against a real Postgres via testcontainers (needs Docker — skipped locally when absent, required in CI via `ODIS_REQUIRE_POSTGRES_TESTS`)

@@ -19,6 +19,7 @@ use odis_combiner::errors::{
     INVALID_KEY_VERSION_REQUEST, NOT_ENOUGH_PARTIAL_SIGNATURES, SIGNER_RESPONSE_DISCREPANCIES,
     TIMEOUT_FROM_SIGNER, UNAUTHENTICATED_USER, VERIFY_PARTIAL_SIGNATURE_ERROR,
 };
+use odis_signer::logging::LogCapture;
 use rand_chacha::ChaChaRng;
 use rand_core::SeedableRng;
 use threshold_bls::schemes::bls12_377::G2Scheme;
@@ -567,11 +568,18 @@ async fn two_of_three_signers_down_fails() {
     let signer = spawn_signer(SignerSetup::share(0)).await;
     let (down1, down2) = (disabled_signer().await, disabled_signer().await);
     let combiner = combiner_over(&[&signer.url, &down1, &down2]).await;
+    let capture = LogCapture::default();
+    let _guard = capture.install(tracing::Level::INFO);
 
     // The majority status of the failures.
     assert_eq!(
         sign_query(&combiner).await,
         not_enough(StatusCode::SERVICE_UNAVAILABLE)
+    );
+    // Unlike the 503 of a domain route, this one is an outage and is logged as a failed response.
+    assert_eq!(
+        capture.failed_responses(),
+        ["Status code: 503 Service Unavailable"]
     );
 }
 

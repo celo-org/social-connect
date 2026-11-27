@@ -10,6 +10,7 @@ use axum::http::header::AUTHORIZATION;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
+use odis_signer::logging::ExpectedServerError;
 use serde::Serialize;
 use tracing::{error, info, warn};
 
@@ -37,18 +38,24 @@ pub async fn status_handler() -> Json<serde_json::Value> {
 }
 
 /// The domain endpoints are not part of the port. Like the TS combiner with the
-/// domains API disabled, they answer 503 and count a warning.
-pub async fn domain_handler(path: MatchedPath) -> Failure {
+/// domains API disabled, they answer 503 and count a warning. The 503 is the intended
+/// answer, so the request is logged at INFO and the response is marked: the trace layer does
+/// not log it as a failure.
+pub async fn domain_handler(path: MatchedPath) -> Response {
+    info!(endpoint = path.as_str(), "{API_UNAVAILABLE}");
     counter!(
         WARNINGS,
         "endpoint" => path.as_str().to_owned(),
         "warning_type" => API_UNAVAILABLE,
     )
     .increment(1);
-    Failure {
+    let mut response = Failure {
         status: StatusCode::SERVICE_UNAVAILABLE,
         error: API_UNAVAILABLE,
     }
+    .into_response();
+    response.extensions_mut().insert(ExpectedServerError);
+    response
 }
 
 /// The success body of `/sign`, fields in the TS order.
