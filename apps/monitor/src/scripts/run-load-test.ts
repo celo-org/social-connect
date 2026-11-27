@@ -38,11 +38,6 @@ void yargs
           description: 'Duration of the loadtest in Ms.',
           default: 0,
         })
-        .option('bypassQuota', {
-          type: 'boolean',
-          description: 'Bypass Signer quota check.',
-          default: false,
-        })
         .option('useDEK', {
           type: 'boolean',
           description: 'Use Data Encryption Key (DEK) to authenticate.',
@@ -106,7 +101,6 @@ void yargs
         contextName,
         CombinerEndpointPNP.PNP_SIGN,
         args.duration,
-        args.bypassQuota,
         args.useDEK,
         args.movingAvgRequests,
         args.privateKey as Hex,

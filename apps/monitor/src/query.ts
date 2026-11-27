@@ -35,7 +35,6 @@ export const queryOdisForSalt = async (
   blockchainProvider: ChainInfo,
   contextName: OdisContextName,
   timeoutMs: number = 10000,
-  bypassQuota: boolean = false,
   useDEK: boolean = false,
   privateKey?: string,
   privateKeyPercentage: number = 100,
@@ -50,7 +49,6 @@ export const queryOdisForSalt = async (
         odisPubKey: serviceContext.odisPubKey,
       },
       useDEK,
-      bypassQuota,
     },
     'Querying ODIS for salt',
   )
@@ -68,7 +66,6 @@ export const queryOdisForSalt = async (
     getLogger().warn(`ODIS salt request timed out after ${timeoutMs} ms`)
   }, timeoutMs)
   try {
-    const testSessionId = Math.floor(Math.random() * 100000).toString()
     const res = await OdisUtils.Identifier.getObfuscatedIdentifier(
       phoneNumber,
       OdisUtils.Identifier.IdentifierPrefix.PHONE_NUMBER,
@@ -78,7 +75,7 @@ export const queryOdisForSalt = async (
       undefined,
       undefined,
       undefined,
-      bypassQuota ? testSessionId : genSessionID(),
+      genSessionID(),
       undefined,
       abortController,
     )

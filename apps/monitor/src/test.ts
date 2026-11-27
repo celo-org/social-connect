@@ -13,21 +13,16 @@ export async function testPNPSignQuery(
   blockchainProvider: ChainInfo,
   contextName: OdisContextName,
   timeoutMs?: number,
-  bypassQuota?: boolean,
   useDEK?: boolean,
   privateKey?: string,
   privateKeyPercentage: number = 100,
 ) {
-  getLogger().debug(
-    { blockchainProvider, contextName, bypassQuota, useDEK },
-    'Starting PNP sign query test',
-  )
+  getLogger().debug({ blockchainProvider, contextName, useDEK }, 'Starting PNP sign query test')
   try {
     const odisResponse: IdentifierHashDetails = await queryOdisForSalt(
       blockchainProvider,
       contextName,
       timeoutMs,
-      bypassQuota,
       useDEK,
       privateKey,
       privateKeyPercentage,
@@ -79,7 +74,6 @@ export async function concurrentRPSLoadTest(
     | CombinerEndpointPNP.PNP_QUOTA
     | CombinerEndpointPNP.PNP_SIGN = CombinerEndpointPNP.PNP_SIGN,
   duration: number = 0,
-  bypassQuota: boolean = false,
   useDEK: boolean = false,
   movingAverageRequests: number = 50,
   privateKey?: Hex,
@@ -127,7 +121,6 @@ export async function concurrentRPSLoadTest(
             blockchainProvider,
             contextName,
             undefined,
-            bypassQuota,
             useDEK,
             privateKey,
             privateKeyPercentage,
