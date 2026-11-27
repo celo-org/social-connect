@@ -73,15 +73,10 @@ export function pnpSign(
     if (!duplicateRequest && account.pnpTotalQuota <= usedQuota) {
       logger.warn({ usedQuota, totalQuota: account.pnpTotalQuota }, 'No remaining quota')
 
-      if (bypassQuotaForE2ETesting(config.test_quota_bypass_percentage, request.body)) {
-        Counters.testQuotaBypassedRequests.inc()
-        logger.info(request.body, 'Request will bypass quota check for e2e testing')
-      } else {
-        return errorResult(403, WarningMessage.EXCEEDED_QUOTA, {
-          performedQueryCount: usedQuota,
-          totalQuota: account.pnpTotalQuota,
-        })
-      }
+      return errorResult(403, WarningMessage.EXCEEDED_QUOTA, {
+        performedQueryCount: usedQuota,
+        totalQuota: account.pnpTotalQuota,
+      })
     }
 
     const key: Key = {
@@ -113,9 +108,7 @@ export function pnpSign(
         signature,
         ctx,
       )
-      if (!bypassQuotaForE2ETesting(config.test_quota_bypass_percentage, request.body)) {
-        usedQuota++
-      }
+      usedQuota++
     } else {
       Counters.duplicateRequests.inc()
       logger.info('Request already exists in db. Will service request without charging quota.')
@@ -166,12 +159,4 @@ function isValidRequest(
     hasValidBlindedPhoneNumberParam(request.body) &&
     isBodyReasonablySized(request.body)
   )
-}
-
-function bypassQuotaForE2ETesting(
-  bypassQuotaPercentage: number,
-  requestBody: SignMessageRequest,
-): boolean {
-  const sessionID = Number(requestBody.sessionID) // TODO revisit whether to remove sessionID
-  return !Number.isNaN(sessionID) && sessionID % 100 < bypassQuotaPercentage
 }

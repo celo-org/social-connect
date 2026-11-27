@@ -91,7 +91,6 @@ export interface SignerConfig {
     }
   }
   timeout: number
-  test_quota_bypass_percentage: number
   fullNodeTimeoutMs: number
   fullNodeRetryCount: number
   fullNodeRetryDelayMs: number
@@ -168,7 +167,6 @@ export const config: SignerConfig = {
     },
   },
   timeout: Number(env.ODIS_SIGNER_TIMEOUT ?? 5000),
-  test_quota_bypass_percentage: Number(env.TEST_QUOTA_BYPASS_PERCENTAGE ?? 0),
   fullNodeTimeoutMs: Number(env.TIMEOUT_MS ?? FULL_NODE_TIMEOUT_IN_MS),
   fullNodeRetryCount: Number(env.RETRY_COUNT ?? RETRY_COUNT),
   fullNodeRetryDelayMs: Number(env.RETRY_DELAY_IN_MS ?? RETRY_DELAY_IN_MS),

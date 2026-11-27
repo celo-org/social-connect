@@ -51,10 +51,6 @@ export const Counters = {
     name: 'requests_with_wallet_address',
     help: 'Counter for the number of requests in which WALLET_KEY authentication is used',
   }),
-  testQuotaBypassedRequests: new Counter({
-    name: 'test_quota_bypassed_requests',
-    help: 'Counter for the number of requests not requiring quota (testing only)',
-  }),
   timeouts: new Counter({
     name: 'timeouts',
     help: 'Counter for the number of signer timeouts as measured by the signer',

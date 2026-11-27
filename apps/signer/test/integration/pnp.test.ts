@@ -801,6 +801,37 @@ describe('pnp', () => {
         })
       })
 
+      // The client chooses the sessionID, so no value of it may change the quota answer.
+      for (const sessionID of ['-1', '-250', '-0.5', '0', '42']) {
+        it(`Should respond with 403 on out of quota with sessionID ${sessionID}`, async () => {
+          // deplete user's quota
+          const remainingQuota = expectedQuota - performedQueryCount
+          await db.transaction(async (trx) => {
+            for (let i = 0; i < remainingQuota; i++) {
+              await incrementQueryCount(db, ACCOUNT_ADDRESS1, rootLogger(_config.serviceName), trx)
+            }
+          })
+          const req = {
+            ...getPnpSignRequest(
+              ACCOUNT_ADDRESS1,
+              BLINDED_PHONE_NUMBER,
+              AuthenticationMethod.WALLET_KEY,
+            ),
+            sessionID,
+          }
+          const authorization = getPnpRequestAuthorization(req, PRIVATE_KEY1)
+          const res = await sendRequest(req, authorization, SignerEndpoint.PNP_SIGN)
+          expect(res.status).toBe(403)
+          expect(res.body).toStrictEqual<SignMessageResponseFailure>({
+            success: false,
+            version: expectedVersion,
+            performedQueryCount: expectedQuota,
+            totalQuota: expectedQuota,
+            error: WarningMessage.EXCEEDED_QUOTA,
+          })
+        })
+      }
+
       it('Should respond with 500 on unsupported key version', async () => {
         const badRequest = getPnpSignRequest(
           ACCOUNT_ADDRESS1,
