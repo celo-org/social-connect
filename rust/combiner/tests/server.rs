@@ -14,6 +14,7 @@ use odis_combiner::dek::{DekLookup, DekLookupError, FullNodeError};
 use odis_combiner::metrics::install_recorder;
 use odis_combiner::server::{StartupError, build_router, build_router_with_services, panic_layer};
 use odis_signer::config::LogFormat;
+use odis_signer::logging::LogCapture;
 use tower::ServiceExt;
 
 const SEPOLIA: u64 = 11142220;
@@ -221,12 +222,17 @@ async fn status_reports_the_workspace_version() {
     );
 }
 
+/// Any client can ask for the 503 of a domain route, so each request is logged at INFO and not
+/// as a failed response.
 #[tokio::test]
-async fn domain_routes_answer_warn_13() {
-    let expected = format!(
-        r#"{{"success":false,"version":"{VERSION}","error":"CELO_ODIS_WARN_13 BAD_INPUT API is unavailable"}}"#
-    );
-    for path in ["/domain/sign", "/domain/quotaStatus", "/domain/disable"] {
+async fn domain_routes_answer_warn_13_and_log_no_failure() {
+    const WARN_13: &str = "CELO_ODIS_WARN_13 BAD_INPUT API is unavailable";
+    let expected = format!(r#"{{"success":false,"version":"{VERSION}","error":"{WARN_13}"}}"#);
+    let capture = LogCapture::default();
+    let _guard = capture.install(tracing::Level::INFO);
+
+    let paths = ["/domain/sign", "/domain/quotaStatus", "/domain/disable"];
+    for path in paths {
         let response = send(Method::POST, path, &[], b"{}".to_vec()).await;
         assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE, "{path}");
         assert_eq!(response.headers()[header::CONTENT_TYPE], "application/json");
@@ -234,6 +240,13 @@ async fn domain_routes_answer_warn_13() {
         assert!(response.headers().get(header::ETAG).is_none(), "{path}");
         assert_eq!(body_bytes(response).await, expected.as_bytes(), "{path}");
     }
+
+    let expected_lines: Vec<_> = paths
+        .iter()
+        .map(|path| ("INFO".to_owned(), (*path).to_owned()))
+        .collect();
+    assert_eq!(capture.endpoints_logged(WARN_13), expected_lines);
+    assert_eq!(capture.failed_responses(), Vec::<String>::new());
 }
 
 /// A full node that answers `eth_chainId` and nothing else.

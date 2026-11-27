@@ -17,6 +17,7 @@ use odis_signer::account_service::MockAccountService;
 use odis_signer::config::{Config, DatabaseConfig, KeystoreType, LogFormat};
 use odis_signer::errors::OdisError;
 use odis_signer::key_management::{KeyProvider, MockKeyProvider};
+use odis_signer::logging::LogCapture;
 use odis_signer::server::{build_router, build_router_with_services};
 
 const BLINDED_PHONE_NUMBER: &str =
@@ -1329,10 +1330,18 @@ async fn sign_is_finished_and_charged_when_the_caller_gives_up() {
 async fn sign_timeout_returns_the_odis_error_and_is_counted_and_charged() {
     let app = build_slow_router(Duration::from_millis(300), Duration::from_millis(50)).await;
     let body = sign_body(ACCOUNT, BLINDED_PHONE_NUMBER);
+    let capture = LogCapture::default();
+    let guard = capture.install(tracing::Level::INFO);
 
     let response = app.clone().oneshot(sign_request(&body)).await.unwrap();
+    drop(guard);
 
     assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    // A 5xx that no handler marked as intended is logged as a failed response.
+    assert_eq!(
+        capture.failed_responses(),
+        ["Status code: 500 Internal Server Error"]
+    );
     let json = response_json(response).await;
     assert_eq!(json["success"], false);
     assert_eq!(
@@ -1575,4 +1584,32 @@ async fn counters_without_labels_are_exported_before_their_first_event() {
             "{name} missing in:\n{metrics}"
         );
     }
+}
+
+/// The domain endpoints are not part of the port. They answer as the TS signer does with the
+/// domains API disabled. Any client can ask for that 503, so each request is logged at INFO and
+/// not as a failed response.
+#[tokio::test]
+async fn domain_routes_answer_warn_13_and_log_no_failure() {
+    const WARN_13: &str = "CELO_ODIS_WARN_13 BAD_INPUT API is unavailable";
+    let app = build_router(test_config()).await.unwrap();
+    let capture = LogCapture::default();
+    let _guard = capture.install(tracing::Level::INFO);
+
+    let paths = ["/domain/sign", "/domain/quotaStatus", "/domain/disable"];
+    for path in paths {
+        let response = app
+            .clone()
+            .oneshot(post_request(path, &serde_json::json!({})))
+            .await
+            .unwrap();
+        assert_error_body(response, StatusCode::SERVICE_UNAVAILABLE, WARN_13).await;
+    }
+
+    let expected_lines: Vec<_> = paths
+        .iter()
+        .map(|path| ("INFO".to_owned(), (*path).to_owned()))
+        .collect();
+    assert_eq!(capture.endpoints_logged(WARN_13), expected_lines);
+    assert_eq!(capture.failed_responses(), Vec::<String>::new());
 }

@@ -10,7 +10,6 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::limit::RequestBodyLimitLayer;
-use tower_http::trace::TraceLayer;
 
 use crate::account_service::{
     AccountService, CachingAccountService, ClientAccountService, MeteredAccountService,
@@ -18,11 +17,9 @@ use crate::account_service::{
 };
 use crate::config::{Config, DatabaseConfig, KeystoreType};
 use crate::errors::OdisError;
-use crate::handlers::{
-    domain_disable_handler, domain_quota_handler, domain_sign_handler, pnp_quota_handler,
-    pnp_sign_handler, status_handler,
-};
+use crate::handlers::{domain_handler, pnp_quota_handler, pnp_sign_handler, status_handler};
 use crate::key_management::{GoogleSecretManagerKeyProvider, KeyProvider, MockKeyProvider};
+use crate::logging::http_trace_layer;
 use crate::metrics;
 use crate::request_service::{
     MeteredPnpRequestService, PnpRequestService, PostgresPnpRequestService, SqlitePnpRequestService,
@@ -156,9 +153,9 @@ pub async fn build_router_with_services(
         .route("/status", get(status_handler))
         .route("/sign", post(pnp_sign_handler))
         .route("/quotaStatus", post(pnp_quota_handler))
-        .route("/domain/sign", post(domain_sign_handler))
-        .route("/domain/quotaStatus", post(domain_quota_handler))
-        .route("/domain/disable", post(domain_disable_handler))
+        .route("/domain/sign", post(domain_handler))
+        .route("/domain/quotaStatus", post(domain_handler))
+        .route("/domain/disable", post(domain_handler))
         .route(
             "/metrics",
             get(move || std::future::ready(metrics_handle.render())),
@@ -172,7 +169,7 @@ pub async fn build_router_with_services(
             request_timeout_layer,
         ))
         .layer(middleware::from_fn(metrics::http_metrics_layer))
-        .layer(TraceLayer::new_for_http())
+        .layer(http_trace_layer())
         .layer(RequestBodyLimitLayer::new(TRANSPORT_BODY_LIMIT_BYTES))
         .with_state(state))
 }

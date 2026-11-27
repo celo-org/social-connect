@@ -2,15 +2,17 @@ use ::metrics::{counter, histogram};
 use alloy::primitives::Address;
 use axum::Json;
 use axum::body::Bytes;
-use axum::extract::State;
+use axum::extract::{MatchedPath, State};
 use axum::http::HeaderMap;
-use axum::response::IntoResponse;
+use axum::response::{IntoResponse, Response};
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
 use serde::de::DeserializeOwned;
+use tracing::info;
 
 use crate::account_service::PnpAccount;
 use crate::auth::{Authorization, authenticate_user};
 use crate::errors::OdisError;
+use crate::logging::ExpectedServerError;
 use crate::metrics as metric_names;
 use crate::request_service::RecordOutcome;
 use crate::server::AppState;
@@ -44,18 +46,15 @@ fn parse_body<T: DeserializeOwned>(body: &[u8]) -> Result<T, OdisError> {
     serde_json::from_str(text).map_err(|_| OdisError::InvalidInput)
 }
 
-/// Domain endpoints are not yet implemented in the Rust port.
-/// Return 503 ApiUnavailable, matching the TS signer's disabled-API behavior.
-pub async fn domain_sign_handler() -> OdisError {
-    OdisError::ApiUnavailable
-}
-
-pub async fn domain_quota_handler() -> OdisError {
-    OdisError::ApiUnavailable
-}
-
-pub async fn domain_disable_handler() -> OdisError {
-    OdisError::ApiUnavailable
+/// The domain endpoints are not part of the port. They answer 503 `ApiUnavailable`, as the TS
+/// signer does with the domains API disabled. The 503 is the intended answer, so the request is
+/// logged at INFO and the response is marked: the trace layer does not log it as a failure.
+pub async fn domain_handler(path: MatchedPath) -> Response {
+    let error = OdisError::ApiUnavailable;
+    info!(endpoint = path.as_str(), "{}", error.error_code());
+    let mut response = error.into_response();
+    response.extensions_mut().insert(ExpectedServerError);
+    response
 }
 
 pub async fn status_handler() -> impl IntoResponse {

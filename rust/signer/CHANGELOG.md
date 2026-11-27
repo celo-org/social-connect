@@ -79,6 +79,13 @@ signer list.
 and `/domain/disable` answer 503 `CELO_ODIS_WARN_13` whatever its value, as a TS signer does with
 `DOMAINS_API_ENABLED=false`. A deployment that serves domain requests cannot move to the Rust signer.
 
+A response with a 5xx status is logged at ERROR as `response failed`, with the status in
+`classification`. The 503 of a domain endpoint is not: it is the intended answer, and any client
+can ask for it. It is logged at INFO, with the `WARN_13` text as the message and the route in
+`endpoint`. The `responses` counter still counts the 503, so an alert on the rate of 5xx responses
+must leave it out. Leave out only that status, so another 5xx of a domain endpoint still counts:
+`rate(responses{status_code=~"5.."}[5m]) unless rate(responses{endpoint=~"/domain/.*",status_code="503"}[5m])`.
+
 Values are read more strictly than by the TS signer. A boolean must be `true` or `false`; the TS
 signer read anything else, such as `1`, as false. A number or boolean set to an empty string stops
 the signer, where the TS signer fell back to its default.

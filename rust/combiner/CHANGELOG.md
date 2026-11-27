@@ -308,6 +308,13 @@ Other names, label names, the `app` label (`SERVICE_NAME`) and the histogram buc
   has no IPv6. A client or probe that reaches the pod over IPv6 gets its connection refused.
 - The three `/domain/*` routes answer 503 `CELO_ODIS_WARN_13` and count it in
   `combiner_warnings_total`, as the TS combiner does with the domains API off.
+- A response with a 5xx status is logged at ERROR as `response failed`, with the status in
+  `classification`. The 503 of a `/domain/*` route is not: it is the intended answer, and any client
+  can ask for it. It is logged at INFO, with the `WARN_13` text as the message and the route in
+  `endpoint`. An alert on ERROR lines therefore does not fire on domain requests.
+  `combiner_responses_total` still counts the 503, so an alert on the rate of 5xx responses must
+  leave it out. Leave out only that status, so another 5xx of a domain route still counts:
+  `rate(combiner_responses_total{status_code=~"5.."}[5m]) unless rate(combiner_responses_total{endpoint=~"/domain/.*",status_code="503"}[5m])`.
 - Every response carries the three CORS headers, with the TS values. That includes 404, 405, 413 and
   the answer to a malformed body. Every `OPTIONS` request gets 200 with the headers and an empty body.
 - Responses carry no `X-Powered-By` and no `ETag` header, and their `Content-Type` is

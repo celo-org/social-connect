@@ -13,8 +13,8 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use futures::FutureExt;
 use metrics_exporter_prometheus::PrometheusHandle;
+use odis_signer::logging::http_trace_layer;
 use tower_http::limit::RequestBodyLimitLayer;
-use tower_http::trace::TraceLayer;
 
 use crate::config::Config;
 use crate::dek::{CachingDekLookup, DekLookup, FullNodeDekLookup, FullNodeError};
@@ -101,7 +101,7 @@ pub fn build_router_with_services(
         .layer(middleware::from_fn(panic_layer))
         .layer(RequestBodyLimitLayer::new(TRANSPORT_BODY_LIMIT_BYTES))
         .layer(middleware::from_fn(metrics::http_metrics_layer))
-        .layer(TraceLayer::new_for_http())
+        .layer(http_trace_layer())
         .layer(middleware::from_fn(cors_layer))
         .with_state(state))
 }
