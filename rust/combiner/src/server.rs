@@ -27,7 +27,7 @@ use crate::signers::build_client;
 
 /// Largest request body read from the network, as the TS combiner's
 /// `express.json({ limit: '0.2mb' })`.
-const TRANSPORT_BODY_LIMIT_BYTES: usize = 209_715;
+pub const TRANSPORT_BODY_LIMIT_BYTES: usize = 209_715;
 
 /// The CORS headers every response carries, spelled as the TS combiner's `cors`
 /// middleware spells them.
