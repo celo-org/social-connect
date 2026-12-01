@@ -2,6 +2,32 @@ use axum::Json;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 
+// The TS signer's error and warning strings, byte for byte
+// (`packages/common/src/interfaces/errors.ts`).
+pub const UNKNOWN_ERROR: &str = "CELO_ODIS_ERR_00 Something went wrong";
+pub const DATABASE_INSERT_FAILURE: &str = "CELO_ODIS_ERR_02 DB_ERR Failed to insert database entry";
+pub const DATABASE_GET_FAILURE: &str = "CELO_ODIS_ERR_03 DB_ERR Failed to get database entry";
+pub const KEY_FETCH_ERROR: &str = "CELO_ODIS_ERR_04 INIT_ERR Failed to retrieve key from keystore";
+pub const SIGNATURE_COMPUTATION_FAILURE: &str =
+    "CELO_ODIS_ERR_05 SIG_ERR Failed to compute BLS signature";
+pub const TIMEOUT_FROM_SIGNER: &str = "CELO_ODIS_ERR_10 SIG_ERR Timeout from signer";
+pub const FULL_NODE_ERROR: &str = "CELO_ODIS_ERR_11 NODE_ERR Failed to read on-chain state";
+pub const FAILURE_TO_GET_PERFORMED_QUERY_COUNT: &str =
+    "CELO_ODIS_ERR_24 DB_ERR Failed to read performedQueryCount from signer db";
+pub const FAILURE_TO_GET_TOTAL_QUOTA: &str =
+    "CELO_ODIS_ERR_25 NODE_ERR Failed to read on-chain state to calculate total quota";
+pub const FAILURE_TO_GET_DEK: &str =
+    "CELO_ODIS_ERR_27 NODE_ERR Failed to read user's DEK from full-node";
+pub const INVALID_INPUT: &str = "CELO_ODIS_WARN_01 BAD_INPUT Invalid input parameters";
+pub const UNAUTHENTICATED_USER: &str =
+    "CELO_ODIS_WARN_02 BAD_INPUT Missing or invalid authentication";
+pub const EXCEEDED_QUOTA: &str = "CELO_ODIS_WARN_03 QUOTA Requester exceeded service query quota";
+pub const DUPLICATE_REQUEST_TO_GET_PARTIAL_SIG: &str =
+    "CELO_ODIS_WARN_04 BAD_INPUT Attempt to replay partial signature request";
+pub const INVALID_KEY_VERSION_REQUEST: &str =
+    "CELO_ODIS_WARN_12 BAD_INPUT Request key version header is invalid";
+pub const API_UNAVAILABLE: &str = "CELO_ODIS_WARN_13 BAD_INPUT API is unavailable";
+
 /// Error/warning codes matching the TS `ErrorMessage` and `WarningMessage` enums.
 /// Only PNP-relevant codes are included for now.
 #[derive(Debug, Clone, PartialEq)]
@@ -68,37 +94,21 @@ impl OdisError {
     /// The ODIS error/warning string sent in JSON responses, matching the TS enum values.
     pub fn error_code(&self) -> &'static str {
         match self {
-            Self::InvalidInput => "CELO_ODIS_WARN_01 BAD_INPUT Invalid input parameters",
-            Self::InvalidKeyVersion => {
-                "CELO_ODIS_WARN_12 BAD_INPUT Request key version header is invalid"
-            }
-            Self::UnauthenticatedUser => {
-                "CELO_ODIS_WARN_02 BAD_INPUT Missing or invalid authentication"
-            }
-            Self::ExceededQuota { .. } => {
-                "CELO_ODIS_WARN_03 QUOTA Requester exceeded service query quota"
-            }
-            Self::SignatureComputationFailure { .. } => {
-                "CELO_ODIS_ERR_05 SIG_ERR Failed to compute BLS signature"
-            }
-            Self::DatabaseError => "CELO_ODIS_ERR_03 DB_ERR Failed to get database entry",
-            Self::DatabaseInsertFailure => {
-                "CELO_ODIS_ERR_02 DB_ERR Failed to insert database entry"
-            }
-            Self::FailureToGetPerformedQueryCount => {
-                "CELO_ODIS_ERR_24 DB_ERR Failed to read performedQueryCount from signer db"
-            }
-            Self::KeyFetchError => "CELO_ODIS_ERR_04 INIT_ERR Failed to retrieve key from keystore",
-            Self::Unknown => "CELO_ODIS_ERR_00 Something went wrong",
-            Self::Timeout => "CELO_ODIS_ERR_10 SIG_ERR Timeout from signer",
-            Self::FullNodeError => "CELO_ODIS_ERR_11 NODE_ERR Failed to read on-chain state",
-            Self::FailureToGetTotalQuota => {
-                "CELO_ODIS_ERR_25 NODE_ERR Failed to read on-chain state to calculate total quota"
-            }
-            Self::FailureToGetDek => {
-                "CELO_ODIS_ERR_27 NODE_ERR Failed to read user's DEK from full-node"
-            }
-            Self::ApiUnavailable => "CELO_ODIS_WARN_13 BAD_INPUT API is unavailable",
+            Self::InvalidInput => INVALID_INPUT,
+            Self::InvalidKeyVersion => INVALID_KEY_VERSION_REQUEST,
+            Self::UnauthenticatedUser => UNAUTHENTICATED_USER,
+            Self::ExceededQuota { .. } => EXCEEDED_QUOTA,
+            Self::SignatureComputationFailure { .. } => SIGNATURE_COMPUTATION_FAILURE,
+            Self::DatabaseError => DATABASE_GET_FAILURE,
+            Self::DatabaseInsertFailure => DATABASE_INSERT_FAILURE,
+            Self::FailureToGetPerformedQueryCount => FAILURE_TO_GET_PERFORMED_QUERY_COUNT,
+            Self::KeyFetchError => KEY_FETCH_ERROR,
+            Self::Unknown => UNKNOWN_ERROR,
+            Self::Timeout => TIMEOUT_FROM_SIGNER,
+            Self::FullNodeError => FULL_NODE_ERROR,
+            Self::FailureToGetTotalQuota => FAILURE_TO_GET_TOTAL_QUOTA,
+            Self::FailureToGetDek => FAILURE_TO_GET_DEK,
+            Self::ApiUnavailable => API_UNAVAILABLE,
         }
     }
 }
