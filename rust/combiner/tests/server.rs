@@ -13,8 +13,8 @@ use odis_combiner::config::Config;
 use odis_combiner::dek::{DekLookup, DekLookupError, FullNodeError};
 use odis_combiner::metrics::install_recorder;
 use odis_combiner::server::{StartupError, build_router, build_router_with_services, panic_layer};
-use odis_signer::config::LogFormat;
-use odis_signer::logging::LogCapture;
+use odis_common::config::LogFormat;
+use odis_common::logging::LogCapture;
 use tower::ServiceExt;
 
 const SEPOLIA: u64 = 11142220;

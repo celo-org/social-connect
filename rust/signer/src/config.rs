@@ -1,19 +1,11 @@
 use alloy::primitives::Address;
+use odis_common::config::{ConfigError, LogFormat, parse_env, parse_env_string, parse_log_format};
 use std::env;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum KeystoreType {
     Mock,
     GoogleSecretManager,
-}
-
-/// How log lines are written to stdout.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum LogFormat {
-    /// Human-readable lines, for local use.
-    Text,
-    /// One JSON object per line, for log collectors.
-    Json,
 }
 
 /// Which persistence backend to use for PNP request/quota tracking.
@@ -57,17 +49,6 @@ pub struct Config {
     pub request_pruning_days: u64,
     pub request_pruning_interval_secs: u64,
     pub log_format: LogFormat,
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum ConfigError {
-    #[error("missing required env var: {0}")]
-    Missing(String),
-    #[error("invalid value for {name}: {source}")]
-    InvalidValue {
-        name: String,
-        source: Box<dyn std::error::Error + Send + Sync>,
-    },
 }
 
 impl Config {
@@ -162,29 +143,6 @@ impl Config {
     }
 }
 
-pub fn parse_env_string(name: &str, default: Option<&str>) -> Result<String, ConfigError> {
-    match env::var(name) {
-        Ok(val) => Ok(val),
-        Err(_) => default
-            .map(String::from)
-            .ok_or_else(|| ConfigError::Missing(name.to_string())),
-    }
-}
-
-pub fn parse_env<T>(name: &str, default: Option<T>) -> Result<T, ConfigError>
-where
-    T: std::str::FromStr,
-    T::Err: std::error::Error + Send + Sync + 'static,
-{
-    match env::var(name) {
-        Ok(val) => val.parse::<T>().map_err(|e| ConfigError::InvalidValue {
-            name: name.to_string(),
-            source: Box::new(e),
-        }),
-        Err(_) => default.ok_or_else(|| ConfigError::Missing(name.to_string())),
-    }
-}
-
 fn parse_env_address(name: &str) -> Result<Option<Address>, ConfigError> {
     match env::var(name) {
         Ok(val) => val
@@ -223,18 +181,6 @@ fn parse_keystore_type() -> Result<KeystoreType, ConfigError> {
         _ => Err(ConfigError::InvalidValue {
             name: "KEYSTORE_TYPE".to_string(),
             source: format!("unknown keystore type: '{val}'").into(),
-        }),
-    }
-}
-
-pub fn parse_log_format() -> Result<LogFormat, ConfigError> {
-    let val = parse_env_string("LOG_FORMAT", Some("text"))?;
-    match val.to_lowercase().as_str() {
-        "text" => Ok(LogFormat::Text),
-        "json" => Ok(LogFormat::Json),
-        _ => Err(ConfigError::InvalidValue {
-            name: "LOG_FORMAT".to_string(),
-            source: format!("unknown log format: '{val}', expected 'text' or 'json'").into(),
         }),
     }
 }

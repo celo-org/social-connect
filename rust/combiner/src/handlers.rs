@@ -10,7 +10,7 @@ use axum::http::header::AUTHORIZATION;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
-use odis_signer::logging::ExpectedServerError;
+use odis_common::logging::ExpectedServerError;
 use serde::Serialize;
 use tracing::{error, info, warn};
 

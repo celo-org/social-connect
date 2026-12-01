@@ -5,7 +5,6 @@ pub mod crypto;
 pub mod errors;
 pub mod handlers;
 pub mod key_management;
-pub mod logging;
 pub mod metrics;
 pub mod request_service;
 pub mod server;

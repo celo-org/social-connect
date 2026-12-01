@@ -18,6 +18,7 @@ google-cloud-secretmanager-v1 = "1"
 hex = { workspace = true }
 k256 = { workspace = true, features = ["ecdsa"] }
 moka = { workspace = true, features = ["future"] }
+odis-common = { path = "../common" }
 serde = { workspace = true, features = ["derive"] }
 sha2 = { workspace = true }
 serde_json = { workspace = true }
@@ -28,9 +29,8 @@ tokio = { workspace = true, features = ["full"] }
 metrics = { workspace = true }
 metrics-exporter-prometheus = { workspace = true }
 tower = { workspace = true, features = ["util"] }
-tower-http = { workspace = true, features = ["catch-panic", "limit", "timeout", "trace"] }
+tower-http = { workspace = true, features = ["catch-panic", "limit", "timeout"] }
 tracing = { workspace = true }
-tracing-subscriber = { workspace = true, features = ["env-filter", "json"] }
 
 [dev-dependencies]
 alloy-signer = { workspace = true }
@@ -40,3 +40,4 @@ rand_chacha = { workspace = true }
 rand_core = { workspace = true }
 tempfile = { workspace = true }
 testcontainers-modules = { version = "0.15", features = ["postgres"] }
+tracing-subscriber = { workspace = true, features = ["env-filter", "json"] }

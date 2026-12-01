@@ -19,7 +19,7 @@ use odis_combiner::errors::{
     INVALID_KEY_VERSION_REQUEST, NOT_ENOUGH_PARTIAL_SIGNATURES, SIGNER_RESPONSE_DISCREPANCIES,
     TIMEOUT_FROM_SIGNER, UNAUTHENTICATED_USER, VERIFY_PARTIAL_SIGNATURE_ERROR,
 };
-use odis_signer::logging::LogCapture;
+use odis_common::logging::LogCapture;
 use rand_chacha::ChaChaRng;
 use rand_core::SeedableRng;
 use threshold_bls::schemes::bls12_377::G2Scheme;
