@@ -49,6 +49,7 @@ jobs:
       - run: just fmt-check
       - run: just clippy
       - run: just check-tls
+      - run: just check-combiner-deps
       # Docker is available on ubuntu-latest, so the Postgres/ETL testcontainers
       # tests run for real. Require them so they can never silently skip.
       - run: just test

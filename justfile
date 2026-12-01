@@ -1,4 +1,4 @@
-default: check fmt-check clippy check-tls test
+default: check fmt-check clippy check-tls check-combiner-deps test
 
 check:
     cargo check --workspace
@@ -22,6 +22,13 @@ fmt-check:
 # Fails if Cargo.lock holds a TLS stack other than rustls.
 check-tls:
     awk '/^name = "(native-tls|openssl|hyper-tls)"$/ { print "forbidden TLS crate in Cargo.lock: " $3; found = 1 } END { exit found }' Cargo.lock
+
+# Fails if odis-combiner links the signer, its storage or its key store outside its tests.
+check-combiner-deps:
+    #!/usr/bin/env sh
+    set -eu
+    tree=$(cargo tree --locked -p odis-combiner -e normal,build --prefix none)
+    printf '%s\n' "$tree" | awk '$1 ~ /^(odis-signer|sqlx|google-cloud-secretmanager-v1)$/ { print "odis-combiner links " $1 " outside its tests"; found = 1 } END { exit found }'
 
 build:
     cargo build --workspace
