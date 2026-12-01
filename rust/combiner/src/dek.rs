@@ -281,7 +281,7 @@ mod tests {
     use alloy::sol_types::SolCall;
     use async_trait::async_trait;
     use axum::http::HeaderMap;
-    use odis_signer::config::LogFormat;
+    use odis_common::config::LogFormat;
 
     const SEPOLIA: u64 = 11142220;
     const MAINNET: u64 = 42220;

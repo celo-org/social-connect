@@ -18,7 +18,7 @@ use odis_combiner::errors::{FAILURE_TO_GET_DEK, FULL_NODE_ERROR};
 use odis_combiner::metrics::install_recorder;
 use odis_combiner::server::build_router;
 use odis_combiner::signature::KeyVersion;
-use odis_signer::config::LogFormat;
+use odis_common::config::LogFormat;
 use serde_json::{Value, json};
 
 use common::*;

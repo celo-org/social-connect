@@ -19,11 +19,11 @@ use crate::config::{Config, DatabaseConfig, KeystoreType};
 use crate::errors::OdisError;
 use crate::handlers::{domain_handler, pnp_quota_handler, pnp_sign_handler, status_handler};
 use crate::key_management::{GoogleSecretManagerKeyProvider, KeyProvider, MockKeyProvider};
-use crate::logging::http_trace_layer;
 use crate::metrics;
 use crate::request_service::{
     MeteredPnpRequestService, PnpRequestService, PostgresPnpRequestService, SqlitePnpRequestService,
 };
+use odis_common::logging::http_trace_layer;
 
 /// Shared application state available to all handlers.
 #[derive(Clone)]
@@ -242,11 +242,11 @@ fn spawn_pruning_task(config: Arc<Config>, request_service: Arc<dyn PnpRequestSe
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::LogFormat;
     use axum::body::Body;
     use axum::http::Request;
     use axum::http::StatusCode;
     use http_body_util::BodyExt;
+    use odis_common::config::LogFormat;
     use tower::ServiceExt;
 
     fn test_config() -> Config {

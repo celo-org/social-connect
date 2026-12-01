@@ -20,8 +20,9 @@ use testcontainers_modules::testcontainers::ContainerAsync;
 use testcontainers_modules::testcontainers::ImageExt;
 use testcontainers_modules::testcontainers::runners::AsyncRunner;
 
+use odis_common::config::LogFormat;
 use odis_signer::account_service::MockAccountService;
-use odis_signer::config::{Config, DatabaseConfig, KeystoreType, LogFormat};
+use odis_signer::config::{Config, DatabaseConfig, KeystoreType};
 use odis_signer::errors::OdisError;
 use odis_signer::key_management::{KeyProvider, MockKeyProvider};
 use odis_signer::request_service::{

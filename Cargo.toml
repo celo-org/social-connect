@@ -7,7 +7,7 @@ exclude = ["**/target"]
 version = "0.1.0"
 
 [workspace]
-members = ["rust/combiner", "rust/signer"]
+members = ["rust/combiner", "rust/common", "rust/signer"]
 resolver = "2"
 
 [workspace.dependencies]

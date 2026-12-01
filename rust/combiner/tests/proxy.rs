@@ -15,7 +15,7 @@ use odis_combiner::quota::SignerQuota;
 use odis_combiner::signers::{
     Flow, SignerEndpoint, SignerSuccess, ThresholdCall, build_client, call_signers,
 };
-use odis_signer::config::LogFormat;
+use odis_common::config::LogFormat;
 use tokio::net::TcpListener;
 
 const QUOTA_ANSWER: &str =

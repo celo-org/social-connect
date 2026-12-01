@@ -3645,6 +3645,7 @@ dependencies = [
  "metrics",
  "metrics-exporter-prometheus",
  "moka",
+ "odis-common",
  "odis-signer",
  "rand_chacha 0.3.1",
  "rand_core 0.6.4",
@@ -3655,6 +3656,20 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "threshold-bls",
+ "tokio",
+ "tower",
+ "tower-http",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "odis-common"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "serde_json",
+ "thiserror 2.0.21",
  "tokio",
  "tower",
  "tower-http",
@@ -3681,6 +3696,7 @@ dependencies = [
  "metrics",
  "metrics-exporter-prometheus",
  "moka",
+ "odis-common",
  "rand_chacha 0.3.1",
  "rand_core 0.6.4",
  "serde",

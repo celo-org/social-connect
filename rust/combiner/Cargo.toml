@@ -19,6 +19,7 @@ hex = { workspace = true }
 metrics = { workspace = true }
 metrics-exporter-prometheus = { workspace = true }
 moka = { workspace = true, features = ["future"] }
+odis-common = { path = "../common" }
 odis-signer = { path = "../signer" }
 reqwest = { workspace = true, features = ["rustls"] }
 serde = { workspace = true, features = ["derive"] }

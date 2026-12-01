@@ -13,11 +13,12 @@ use sha2::{Digest, Sha256};
 use tempfile::NamedTempFile;
 use tower::ServiceExt;
 
+use odis_common::config::LogFormat;
+use odis_common::logging::LogCapture;
 use odis_signer::account_service::MockAccountService;
-use odis_signer::config::{Config, DatabaseConfig, KeystoreType, LogFormat};
+use odis_signer::config::{Config, DatabaseConfig, KeystoreType};
 use odis_signer::errors::OdisError;
 use odis_signer::key_management::{KeyProvider, MockKeyProvider};
-use odis_signer::logging::LogCapture;
 use odis_signer::server::{build_router, build_router_with_services};
 
 const BLINDED_PHONE_NUMBER: &str =

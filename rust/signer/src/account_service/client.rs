@@ -301,9 +301,10 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::{DatabaseConfig, KeystoreType, LogFormat};
+    use crate::config::{DatabaseConfig, KeystoreType};
     use alloy::primitives::U256;
     use axum::http::HeaderMap;
+    use odis_common::config::LogFormat;
     use std::sync::atomic::{AtomicU32, Ordering};
     use std::sync::{Arc, Mutex};
 

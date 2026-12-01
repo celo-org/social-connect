@@ -15,7 +15,7 @@ async fn main() {
             std::process::exit(1);
         }
     };
-    odis_signer::logging::init(config.log_format);
+    odis_common::logging::init(config.log_format);
     let port = config.server_port;
 
     let handle = metrics::install_recorder(&config.service_name)

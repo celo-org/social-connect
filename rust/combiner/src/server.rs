@@ -13,7 +13,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use futures::FutureExt;
 use metrics_exporter_prometheus::PrometheusHandle;
-use odis_signer::logging::http_trace_layer;
+use odis_common::logging::http_trace_layer;
 use tower_http::limit::RequestBodyLimitLayer;
 
 use crate::config::Config;

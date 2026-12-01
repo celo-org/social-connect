@@ -4,7 +4,7 @@
 
 use crate::signature::{KeyVersion, KeyVersionError};
 use crate::signers::SignerEndpoint;
-use odis_signer::config::{ConfigError, LogFormat, parse_env, parse_env_string, parse_log_format};
+use odis_common::config::{ConfigError, LogFormat, parse_env, parse_env_string, parse_log_format};
 use serde::{Deserialize, de::DeserializeOwned};
 use std::{env, time::Duration};
 
