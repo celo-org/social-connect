@@ -86,6 +86,9 @@ can ask for it. It is logged at INFO, with the `WARN_13` text as the message and
 must leave it out. Leave out only that status, so another 5xx of a domain endpoint still counts:
 `rate(responses{status_code=~"5.."}[5m]) unless rate(responses{endpoint=~"/domain/.*",status_code="503"}[5m])`.
 
+Code the signer shares with the combiner logs under the target `odis_common`. A `RUST_LOG` filter by
+crate needs both, as in `RUST_LOG=odis_signer=debug,odis_common=debug`.
+
 Values are read more strictly than by the TS signer. A boolean must be `true` or `false`; the TS
 signer read anything else, such as `1`, as false. A number or boolean set to an empty string stops
 the signer, where the TS signer fell back to its default.

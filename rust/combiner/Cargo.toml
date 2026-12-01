@@ -20,8 +20,10 @@ metrics = { workspace = true }
 metrics-exporter-prometheus = { workspace = true }
 moka = { workspace = true, features = ["future"] }
 odis-common = { path = "../common" }
-odis-signer = { path = "../signer" }
 reqwest = { workspace = true, features = ["rustls"] }
+# `logging` makes rustls write its own records, such as TLS alerts, which reach the
+# combiner's log through tracing-log. Nothing else in the normal dependency tree turns it on.
+rustls = { workspace = true, features = ["logging"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -35,6 +37,7 @@ alloy-signer = { workspace = true }
 alloy-signer-local = { workspace = true }
 http-body-util = { workspace = true }
 k256 = { workspace = true, features = ["ecdsa"] }
+odis-signer = { path = "../signer" }
 rand_chacha = { workspace = true }
 rand_core = { workspace = true }
 sha2 = { workspace = true }

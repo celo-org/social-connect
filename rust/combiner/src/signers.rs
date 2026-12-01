@@ -10,7 +10,7 @@ use axum::body::Bytes;
 use axum::http::header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE};
 use futures::stream::{FuturesUnordered, StreamExt};
 use metrics::{counter, histogram};
-use odis_signer::types::KEY_VERSION_HEADER;
+use odis_common::types::KEY_VERSION_HEADER;
 use serde::de::IgnoredAny;
 use serde_json::Value;
 use tracing::{error, info, warn};
@@ -443,7 +443,7 @@ mod tests {
     use axum::response::Response;
     use futures::{StreamExt, stream};
     use metrics_exporter_prometheus::PrometheusHandle;
-    use odis_signer::types::KEY_VERSION_HEADER;
+    use odis_common::types::KEY_VERSION_HEADER;
     use tokio::net::TcpListener;
     use tokio::sync::oneshot;
     use tokio::time::timeout;

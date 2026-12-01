@@ -3,9 +3,7 @@ use axum::http::HeaderMap;
 use serde::{Deserialize, Serialize};
 
 use crate::errors::OdisError;
-
-/// Header name for key version, matching TS `KEY_VERSION_HEADER`.
-pub const KEY_VERSION_HEADER: &str = "odis-key-version";
+use odis_common::types::{AuthenticationMethod, KEY_VERSION_HEADER, is_valid_blinded_phone_number};
 
 /// Reads the key version a request asks for from its headers. `None` when the
 /// header is absent, empty or the string `undefined`, as in TS
@@ -33,22 +31,6 @@ pub fn requested_key_version(headers: &HeaderMap) -> Result<Option<u32>, OdisErr
         .parse()
         .map(Some)
         .map_err(|_| OdisError::InvalidKeyVersion)
-}
-
-// -- Authentication --
-
-/// Authentication method, matching TS `AuthenticationMethod` enum.
-///
-/// The TS signer accepts any string here and verifies by wallet key unless the
-/// value is exactly `encryption_key`, so an unknown value must parse too.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AuthenticationMethod {
-    WalletKey,
-    EncryptionKey,
-    /// Any other string. Verified by wallet key.
-    #[serde(other)]
-    Other,
 }
 
 // -- Requests --
@@ -108,18 +90,6 @@ pub struct PnpQuotaResponseSuccess {
     pub performed_query_count: u32,
     pub total_quota: u32,
     pub warnings: Vec<String>,
-}
-
-// -- Validation --
-
-/// Validates a blinded phone number: must be exactly 64 characters long
-/// and valid base64. Matches TS `hasValidBlindedPhoneNumberParam`.
-pub fn is_valid_blinded_phone_number(value: &str) -> bool {
-    use base64::Engine;
-    value.len() == 64
-        && base64::engine::general_purpose::STANDARD
-            .decode(value)
-            .is_ok()
 }
 
 #[cfg(test)]

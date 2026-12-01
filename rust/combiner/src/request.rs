@@ -5,7 +5,7 @@ use std::str::FromStr;
 
 use alloy::primitives::Address;
 use axum::http::HeaderMap;
-use odis_signer::types::{AuthenticationMethod, KEY_VERSION_HEADER, is_valid_blinded_phone_number};
+use odis_common::types::{AuthenticationMethod, KEY_VERSION_HEADER, is_valid_blinded_phone_number};
 
 use crate::body::{CanonicalBody, JsValue};
 

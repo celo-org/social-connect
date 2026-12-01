@@ -16,11 +16,9 @@ bincode = { workspace = true }
 dotenvy = { workspace = true }
 google-cloud-secretmanager-v1 = "1"
 hex = { workspace = true }
-k256 = { workspace = true, features = ["ecdsa"] }
 moka = { workspace = true, features = ["future"] }
 odis-common = { path = "../common" }
 serde = { workspace = true, features = ["derive"] }
-sha2 = { workspace = true }
 serde_json = { workspace = true }
 sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite", "postgres", "tls-rustls"] }
 thiserror = { workspace = true }
@@ -36,8 +34,10 @@ tracing = { workspace = true }
 alloy-signer = { workspace = true }
 alloy-signer-local = { workspace = true }
 http-body-util = { workspace = true }
+k256 = { workspace = true, features = ["ecdsa"] }
 rand_chacha = { workspace = true }
 rand_core = { workspace = true }
+sha2 = { workspace = true }
 tempfile = { workspace = true }
 testcontainers-modules = { version = "0.15", features = ["postgres"] }
 tracing-subscriber = { workspace = true, features = ["env-filter", "json"] }
