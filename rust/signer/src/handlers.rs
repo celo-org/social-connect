@@ -11,7 +11,7 @@ use tracing::info;
 
 use crate::account_service::PnpAccount;
 use crate::auth::Authorization;
-use crate::errors::OdisError;
+use crate::errors::{DUPLICATE_REQUEST_TO_GET_PARTIAL_SIG, OdisError};
 use crate::metrics as metric_names;
 use crate::request_service::RecordOutcome;
 use crate::server::AppState;
@@ -22,10 +22,6 @@ use crate::types::{
 use odis_common::auth::authenticate_user;
 use odis_common::logging::ExpectedServerError;
 use odis_common::types::{AuthenticationMethod, KEY_VERSION_HEADER};
-
-/// Duplicate request warning, matching TS `WarningMessage.DUPLICATE_REQUEST_TO_GET_PARTIAL_SIG`.
-const DUPLICATE_REQUEST_WARNING: &str =
-    "CELO_ODIS_WARN_04 BAD_INPUT Attempt to replay partial signature request";
 
 /// Longest request body accepted, matching TS `REASONABLE_BODY_CHAR_LIMIT`.
 const BODY_CHAR_LIMIT: usize = 16_000;
@@ -242,7 +238,11 @@ async fn sign(
 
     let (signature, performed_query_count, warnings) = if let Some(sig) = stored_signature {
         counter!(metric_names::DUPLICATE_REQUESTS).increment(1);
-        (sig, used_quota, vec![DUPLICATE_REQUEST_WARNING.to_string()])
+        (
+            sig,
+            used_quota,
+            vec![DUPLICATE_REQUEST_TO_GET_PARTIAL_SIG.to_string()],
+        )
     } else {
         // The reads above are a fast path that spares the keystore round trip
         // and the signing work. Duplicate detection and the quota bound are
@@ -281,7 +281,7 @@ async fn sign(
                 (
                     signature,
                     performed_query_count,
-                    vec![DUPLICATE_REQUEST_WARNING.to_string()],
+                    vec![DUPLICATE_REQUEST_TO_GET_PARTIAL_SIG.to_string()],
                 )
             }
             // Concurrent requests drained the remaining quota after the check
