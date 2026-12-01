@@ -10,6 +10,11 @@ use axum::http::header::AUTHORIZATION;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
+use odis_common::errors::{
+    API_UNAVAILABLE, EXCEEDED_QUOTA, INCONSISTENT_SIGNER_QUOTA_MEASUREMENTS, INVALID_INPUT,
+    INVALID_KEY_VERSION_REQUEST, NOT_ENOUGH_PARTIAL_SIGNATURES, THRESHOLD_PNP_QUOTA_STATUS_FAILURE,
+    UNAUTHENTICATED_USER, UNKNOWN_ERROR, VERIFY_PARTIAL_SIGNATURE_ERROR,
+};
 use odis_common::logging::ExpectedServerError;
 use serde::Serialize;
 use tracing::{error, info, warn};
@@ -17,12 +22,7 @@ use tracing::{error, info, warn};
 use crate::auth::authenticate;
 use crate::body::CanonicalBody;
 use crate::config::{Config, SignerEntry};
-use crate::errors::{
-    API_UNAVAILABLE, EXCEEDED_QUOTA, Failure, INCONSISTENT_SIGNER_QUOTA_MEASUREMENTS,
-    INVALID_INPUT, INVALID_KEY_VERSION_REQUEST, NOT_ENOUGH_PARTIAL_SIGNATURES,
-    THRESHOLD_PNP_QUOTA_STATUS_FAILURE, UNAUTHENTICATED_USER, UNKNOWN_ERROR,
-    VERIFY_PARTIAL_SIGNATURE_ERROR,
-};
+use crate::errors::Failure;
 use crate::metrics::{
     BLS_COMPUTE_ERRORS, ERRORS, NOT_ENOUGH_SIG_ERRORS, SIGNATURE_AGGREGATION_LATENCY,
     SIGNER_TAIL_LATENCY, WARNINGS,

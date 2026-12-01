@@ -11,7 +11,7 @@ use tracing::info;
 
 use crate::account_service::PnpAccount;
 use crate::auth::Authorization;
-use crate::errors::{DUPLICATE_REQUEST_TO_GET_PARTIAL_SIG, OdisError};
+use crate::errors::OdisError;
 use crate::metrics as metric_names;
 use crate::request_service::RecordOutcome;
 use crate::server::AppState;
@@ -20,6 +20,7 @@ use crate::types::{
     requested_key_version,
 };
 use odis_common::auth::authenticate_user;
+use odis_common::errors::DUPLICATE_REQUEST_TO_GET_PARTIAL_SIG;
 use odis_common::logging::ExpectedServerError;
 use odis_common::types::{AuthenticationMethod, KEY_VERSION_HEADER};
 

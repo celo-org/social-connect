@@ -14,7 +14,7 @@ use axum::Router;
 use axum::http::StatusCode;
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
 use odis_combiner::config::SignerEntry;
-use odis_combiner::errors::{
+use odis_common::errors::{
     EXCEEDED_QUOTA, INCONSISTENT_SIGNER_QUOTA_MEASUREMENTS, INVALID_INPUT,
     INVALID_KEY_VERSION_REQUEST, NOT_ENOUGH_PARTIAL_SIGNATURES, SIGNER_RESPONSE_DISCREPANCIES,
     TIMEOUT_FROM_SIGNER, UNAUTHENTICATED_USER, VERIFY_PARTIAL_SIGNATURE_ERROR,

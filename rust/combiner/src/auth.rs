@@ -2,11 +2,11 @@
 //! (`packages/common/src/utils/authentication.ts:50-98`).
 
 use odis_common::auth::{authenticate_user, verify_dek_signature};
+use odis_common::errors::FAILURE_TO_GET_DEK;
 use odis_common::types::AuthenticationMethod;
 
 use crate::body::CanonicalBody;
 use crate::dek::{DekLookup, DekLookupError};
-use crate::errors::FAILURE_TO_GET_DEK;
 use crate::request::{PnpRequest, strict_address};
 
 #[derive(Debug, PartialEq)]
