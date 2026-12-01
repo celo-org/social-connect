@@ -97,7 +97,9 @@ Each refusal names the variable and says what to change.
 - A `PNP_KEYS_CURRENT_VERSION` that is not in the key version list.
 - `BLOCKCHAIN_PROVIDER` unset or empty.
 - `LOG_FORMAT` other than `text` or `json`. The TS combiner's `stackdriver` and `human` stop the
-  combiner. `RUST_LOG` sets the log level.
+  combiner. `RUST_LOG` sets the log level. Code the combiner shares with the signer logs under the
+  target `odis_common`. A `RUST_LOG` filter by crate needs both, as in
+  `RUST_LOG=odis_combiner=debug,odis_common=debug`.
 
 ### Numbers
 

@@ -1,5 +1,5 @@
 // Writes wallet_key_vectors.json: wallet-key signatures over request bodies, made
-// the way the TS services verify them and the way EIP-191 says. The Rust signer's
+// the way the TS services verify them and the way EIP-191 says. The Rust
 // tests assert that it accepts them, because a request the TS combiner accepts
 // must get the same answer from a Rust signer as from a TS one.
 //
@@ -9,7 +9,7 @@
 // two are equal only for an ASCII body.
 //
 // Run from the repository root, with the TS dependencies installed:
-//   node rust/signer/tests/data/generate_wallet_key_vectors.js
+//   node rust/common/tests/data/generate_wallet_key_vectors.js
 const fs = require('fs')
 const path = require('path')
 const {

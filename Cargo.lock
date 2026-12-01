@@ -3650,6 +3650,7 @@ dependencies = [
  "rand_chacha 0.3.1",
  "rand_core 0.6.4",
  "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -3667,8 +3668,16 @@ dependencies = [
 name = "odis-common"
 version = "0.1.0"
 dependencies = [
+ "alloy",
+ "alloy-signer",
+ "alloy-signer-local",
  "axum",
+ "base64 0.22.1",
+ "hex",
+ "k256",
+ "serde",
  "serde_json",
+ "sha2 0.10.9",
  "thiserror 2.0.21",
  "tokio",
  "tower",

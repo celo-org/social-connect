@@ -1,8 +1,8 @@
 //! Authentication of a PNP request, in the TS combiner's order
 //! (`packages/common/src/utils/authentication.ts:50-98`).
 
-use odis_signer::auth::{authenticate_user, verify_dek_signature};
-use odis_signer::types::AuthenticationMethod;
+use odis_common::auth::{authenticate_user, verify_dek_signature};
+use odis_common::types::AuthenticationMethod;
 
 use crate::body::CanonicalBody;
 use crate::dek::{DekLookup, DekLookupError};

@@ -10,16 +10,18 @@ use serde::de::DeserializeOwned;
 use tracing::info;
 
 use crate::account_service::PnpAccount;
-use crate::auth::{Authorization, authenticate_user};
+use crate::auth::Authorization;
 use crate::errors::OdisError;
 use crate::metrics as metric_names;
 use crate::request_service::RecordOutcome;
 use crate::server::AppState;
 use crate::types::{
-    AuthenticationMethod, KEY_VERSION_HEADER, PnpQuotaRequest, PnpQuotaResponseSuccess,
-    SignMessageRequest, SignMessageResponseSuccess, requested_key_version,
+    PnpQuotaRequest, PnpQuotaResponseSuccess, SignMessageRequest, SignMessageResponseSuccess,
+    requested_key_version,
 };
+use odis_common::auth::authenticate_user;
 use odis_common::logging::ExpectedServerError;
+use odis_common::types::{AuthenticationMethod, KEY_VERSION_HEADER};
 
 /// Duplicate request warning, matching TS `WarningMessage.DUPLICATE_REQUEST_TO_GET_PARTIAL_SIG`.
 const DUPLICATE_REQUEST_WARNING: &str =
