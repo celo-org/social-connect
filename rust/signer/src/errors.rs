@@ -352,4 +352,48 @@ mod tests {
         assert!(json.get("totalQuota").is_none());
         assert!(json.get("performedQueryCount").is_none());
     }
+
+    async fn body(error: OdisError) -> String {
+        use http_body_util::BodyExt;
+
+        let bytes = error
+            .into_response()
+            .into_body()
+            .collect()
+            .await
+            .unwrap()
+            .to_bytes();
+        String::from_utf8(bytes.to_vec()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn failure_bodies_are_byte_exact() {
+        let v = env!("CARGO_PKG_VERSION");
+        assert_eq!(
+            body(OdisError::InvalidInput).await,
+            format!(
+                r#"{{"error":"CELO_ODIS_WARN_01 BAD_INPUT Invalid input parameters","success":false,"version":"{v}"}}"#
+            )
+        );
+        assert_eq!(
+            body(OdisError::ExceededQuota {
+                total_quota: 10,
+                performed_query_count: 7
+            })
+            .await,
+            format!(
+                r#"{{"error":"CELO_ODIS_WARN_03 QUOTA Requester exceeded service query quota","performedQueryCount":7,"success":false,"totalQuota":10,"version":"{v}"}}"#
+            )
+        );
+        assert_eq!(
+            body(OdisError::SignatureComputationFailure {
+                total_quota: 10,
+                performed_query_count: 7
+            })
+            .await,
+            format!(
+                r#"{{"error":"CELO_ODIS_ERR_05 SIG_ERR Failed to compute BLS signature","performedQueryCount":7,"success":false,"totalQuota":10,"version":"{v}"}}"#
+            )
+        );
+    }
 }
