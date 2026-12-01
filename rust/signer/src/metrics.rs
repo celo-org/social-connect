@@ -1,5 +1,5 @@
 use std::sync::OnceLock;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use ::metrics::{counter, histogram};
 use axum::extract::{MatchedPath, Request};
@@ -47,29 +47,11 @@ const HISTOGRAM_BUCKETS: &[f64] = &[
     2.9, 3.5, 4.0, 5.0, 10.0,
 ];
 
-/// How often histogram samples are folded into buckets, the exporter's default.
-const UPKEEP_INTERVAL: Duration = Duration::from_secs(5);
-
 /// Routes that serve operators, not clients, and are left out of the request
 /// metrics.
 const UNCOUNTED_ROUTES: [&str; 2] = ["/status", "/metrics"];
 
 static PROMETHEUS_HANDLE: OnceLock<PrometheusHandle> = OnceLock::new();
-
-/// Runs the recorder's upkeep on an interval.
-///
-/// The recorder keeps every histogram sample in memory until it is folded into
-/// buckets, which happens when `/metrics` is rendered or upkeep runs. Without
-/// this task, memory would grow with every request while nothing scrapes the
-/// signer. The exporter leaves this to callers of `install_recorder`.
-pub fn spawn_upkeep_task(handle: PrometheusHandle) {
-    tokio::spawn(async move {
-        loop {
-            tokio::time::sleep(UPKEEP_INTERVAL).await;
-            handle.run_upkeep();
-        }
-    });
-}
 
 /// Install the Prometheus metrics recorder. Setting the buckets makes every
 /// histogram a Prometheus histogram; without them the exporter writes summaries.

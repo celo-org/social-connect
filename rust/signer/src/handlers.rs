@@ -22,10 +22,8 @@ use crate::types::{
 use odis_common::auth::authenticate_user;
 use odis_common::errors::DUPLICATE_REQUEST_TO_GET_PARTIAL_SIG;
 use odis_common::logging::ExpectedServerError;
+use odis_common::server::BODY_CHAR_LIMIT;
 use odis_common::types::{AuthenticationMethod, KEY_VERSION_HEADER};
-
-/// Longest request body accepted, matching TS `REASONABLE_BODY_CHAR_LIMIT`.
-const BODY_CHAR_LIMIT: usize = 16_000;
 
 /// Parses a request body, refusing one that is too long or is not valid JSON
 /// for `T`.

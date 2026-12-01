@@ -24,6 +24,7 @@ use crate::request_service::{
     MeteredPnpRequestService, PnpRequestService, PostgresPnpRequestService, SqlitePnpRequestService,
 };
 use odis_common::logging::http_trace_layer;
+use odis_common::server::TRANSPORT_BODY_LIMIT_BYTES;
 
 /// Shared application state available to all handlers.
 #[derive(Clone)]
@@ -33,12 +34,6 @@ pub struct AppState {
     pub request_service: Arc<dyn PnpRequestService>,
     pub key_provider: Arc<dyn KeyProvider>,
 }
-
-/// Largest request body read from the network, matching the TS signer's
-/// `express.json({ limit: '0.2mb' })`. The handlers apply the much lower limit
-/// on a request's length, so that a body over that limit gets the ODIS error
-/// response and is counted in the metrics.
-const TRANSPORT_BODY_LIMIT_BYTES: usize = 209_715;
 
 /// Build the axum router, constructing the appropriate AccountService from config.
 ///
@@ -138,7 +133,7 @@ pub async fn build_router_with_services(
         Arc::new(MeteredPnpRequestService::new(inner_request_service));
 
     let metrics_handle = metrics::install_recorder();
-    metrics::spawn_upkeep_task(metrics_handle.clone());
+    odis_common::metrics::spawn_upkeep_task(metrics_handle.clone());
 
     let state = AppState {
         config: Arc::new(config),
@@ -170,6 +165,9 @@ pub async fn build_router_with_services(
         ))
         .layer(middleware::from_fn(metrics::http_metrics_layer))
         .layer(http_trace_layer())
+        // The handlers apply the much lower limit on a request's length, so that
+        // a body over that limit gets the ODIS error response and is counted in
+        // the metrics.
         .layer(RequestBodyLimitLayer::new(TRANSPORT_BODY_LIMIT_BYTES))
         .with_state(state))
 }
