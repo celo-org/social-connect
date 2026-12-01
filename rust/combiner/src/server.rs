@@ -14,11 +14,12 @@ use axum::routing::{get, post};
 use futures::FutureExt;
 use metrics_exporter_prometheus::PrometheusHandle;
 use odis_common::errors::UNKNOWN_ERROR;
+use odis_common::full_node::FullNodeError;
 use odis_common::logging::http_trace_layer;
 use tower_http::limit::RequestBodyLimitLayer;
 
 use crate::config::Config;
-use crate::dek::{CachingDekLookup, DekLookup, FullNodeDekLookup, FullNodeError};
+use crate::dek::{CachingDekLookup, DekLookup, FullNodeDekLookup};
 use crate::errors::Failure;
 use crate::handlers::{domain_handler, pnp_quota_handler, pnp_sign_handler, status_handler};
 use crate::metrics::{self, ENDPOINT_HANDLER_ERRORS, ERRORS, UNKNOWN_ERRORS};

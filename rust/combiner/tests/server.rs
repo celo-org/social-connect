@@ -10,10 +10,11 @@ use axum::http::{HeaderMap, Method, Request, Response, StatusCode, header};
 use http_body_util::BodyExt;
 use metrics_exporter_prometheus::PrometheusHandle;
 use odis_combiner::config::Config;
-use odis_combiner::dek::{DekLookup, DekLookupError, FullNodeError};
+use odis_combiner::dek::{DekLookup, DekLookupError};
 use odis_combiner::metrics::install_recorder;
 use odis_combiner::server::{StartupError, build_router, build_router_with_services, panic_layer};
 use odis_common::config::LogFormat;
+use odis_common::full_node::FullNodeError;
 use odis_common::logging::LogCapture;
 use tower::ServiceExt;
 
