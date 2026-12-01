@@ -27,13 +27,13 @@ sol! {
 }
 
 /// Celo Accounts contract on Celo mainnet.
-const MAINNET_ACCOUNTS: Address = address!("0x7d21685C17607338b313a7174bAb6620baD0aaB7");
+pub const MAINNET_ACCOUNTS: Address = address!("0x7d21685C17607338b313a7174bAb6620baD0aaB7");
 /// Celo Accounts contract on Celo Sepolia.
-const SEPOLIA_ACCOUNTS: Address = address!("0x44957232699ca060B607E77083bDACD350d6b6d1");
+pub const SEPOLIA_ACCOUNTS: Address = address!("0x44957232699ca060B607E77083bDACD350d6b6d1");
 
 /// The Accounts contract of a chain. The TS combiner has no setting for the
 /// address, so only the chains it ships with are served.
-fn accounts_address(chain_id: u64) -> Option<Address> {
+pub fn accounts_address(chain_id: u64) -> Option<Address> {
     match chain_id {
         42220 => Some(MAINNET_ACCOUNTS),
         11142220 => Some(SEPOLIA_ACCOUNTS),
@@ -102,9 +102,26 @@ fn build_http_client(api_key: Option<&str>) -> Result<reqwest::Client, FullNodeE
         .map_err(FullNodeError::Client)
 }
 
-pub struct FullNodeDekLookup {
+/// What a [`FullNode`] is built from.
+pub struct FullNodeConfig {
+    /// `BLOCKCHAIN_PROVIDER`, the full node's URL.
+    pub url: String,
+    /// `BLOCKCHAIN_API_KEY`, sent in the `apiKey` header when set.
+    pub api_key: Option<String>,
+    /// `CHAIN_ID`, the chain the full node must be on.
+    pub chain_id: u64,
+    /// Retries after a failed try.
+    pub retry_count: u32,
+    /// Wait before the first retry; each later wait is 1.5 times the one before.
+    pub retry_delay: Duration,
+    /// Limit for one lookup, all of its retries included.
+    pub timeout: Duration,
+}
+
+/// The full node at `BLOCKCHAIN_PROVIDER`, with the retries, timeout and URL
+/// redaction that calls to it need.
+pub struct FullNode {
     chain_id: u64,
-    accounts: Address,
     provider: RootProvider<Ethereum>,
     retry_count: u32,
     retry_delay: Duration,
@@ -115,16 +132,13 @@ pub struct FullNodeDekLookup {
     secrets: Vec<String>,
 }
 
-impl FullNodeDekLookup {
-    pub fn new(config: &Config) -> Result<Self, FullNodeError> {
-        let accounts = accounts_address(config.chain_id)
-            .ok_or(FullNodeError::UnknownChain(config.chain_id))?;
-        let url: reqwest::Url = config
-            .blockchain_provider
-            .parse()
-            .map_err(|_| FullNodeError::InvalidUrl)?;
+impl FullNode {
+    /// Builds the HTTP client and the provider. Makes no call to the full node
+    /// and accepts any chain ID. Fails with `InvalidUrl`, `InvalidApiKey` or `Client`.
+    pub fn new(config: FullNodeConfig) -> Result<Self, FullNodeError> {
+        let url: reqwest::Url = config.url.parse().map_err(|_| FullNodeError::InvalidUrl)?;
         // Longest first, so a full URL is replaced before the path inside it.
-        let mut secrets = vec![config.blockchain_provider.clone(), url.to_string()];
+        let mut secrets = vec![config.url.clone(), url.to_string()];
         if url.path().len() > 1 {
             secrets.push(url.path().to_string());
         }
@@ -133,21 +147,25 @@ impl FullNodeDekLookup {
         if let Some(query) = url.query().filter(|query| !query.is_empty()) {
             secrets.push(query.to_string());
         }
-        let http_client = build_http_client(config.blockchain_api_key.as_deref())?;
+        let http_client = build_http_client(config.api_key.as_deref())?;
         let provider = ProviderBuilder::default().connect_reqwest(http_client, url);
         Ok(Self {
             chain_id: config.chain_id,
-            accounts,
             provider,
-            retry_count: config.full_node_retry_count,
-            retry_delay: config.full_node_retry_delay,
-            timeout: config.full_node_timeout,
+            retry_count: config.retry_count,
+            retry_delay: config.retry_delay,
+            timeout: config.timeout,
             secrets,
         })
     }
 
+    /// The provider for contract calls. Run each call through [`FullNode::with_retries`].
+    pub fn provider(&self) -> &RootProvider<Ethereum> {
+        &self.provider
+    }
+
     /// The text of a full node error with the provider URL removed.
-    fn redact(&self, error: &impl std::fmt::Display) -> String {
+    pub fn redact(&self, error: &impl std::fmt::Display) -> String {
         let mut text = error.to_string();
         for secret in &self.secrets {
             text = text.replace(secret.as_str(), "<BLOCKCHAIN_PROVIDER>");
@@ -155,15 +173,16 @@ impl FullNodeDekLookup {
         text
     }
 
-    /// Fails unless the full node reports the configured chain ID. The chain ID
-    /// selects the Accounts address, which holds no contract on another chain.
+    /// Fails unless the full node reports the configured chain ID: with `NoChainId` when no
+    /// try succeeds within the timeout, with `ChainIdMismatch` when it reports another chain.
+    /// Each failed try and the timeout are logged.
     pub async fn verify_chain_id(&self) -> Result<(), FullNodeError> {
-        let lookup = retry_with_backoff(self.retry_count, self.retry_delay, || async {
-            self.provider.get_chain_id().await.map_err(|e| {
-                warn!(error = %self.redact(&e), "failed to fetch the full node's chain ID");
+        let full_node = self
+            .with_retries(|| async {
+                self.provider.get_chain_id().await.map_err(|e| {
+                    warn!(error = %self.redact(&e), "failed to fetch the full node's chain ID");
+                })
             })
-        });
-        let full_node = tokio::time::timeout(self.timeout, lookup)
             .await
             .map_err(|_| warn!("timed out fetching the full node's chain ID"))
             .and_then(|result| result)
@@ -177,20 +196,66 @@ impl FullNodeDekLookup {
         Ok(())
     }
 
+    /// Runs `attempt` once and then up to `retry_count` more times with growing waits in
+    /// between, until a try succeeds or `timeout` runs out. The outer error is the timeout;
+    /// the inner result is that of the last try.
+    pub async fn with_retries<T, E, F, Fut>(
+        &self,
+        attempt: F,
+    ) -> Result<Result<T, E>, tokio::time::error::Elapsed>
+    where
+        F: FnMut() -> Fut,
+        Fut: Future<Output = Result<T, E>>,
+    {
+        let tries = retry_with_backoff(self.retry_count, self.retry_delay, attempt);
+        tokio::time::timeout(self.timeout, tries).await
+    }
+}
+
+pub struct FullNodeDekLookup {
+    full_node: FullNode,
+    accounts: Address,
+}
+
+impl FullNodeDekLookup {
+    pub fn new(config: &Config) -> Result<Self, FullNodeError> {
+        let accounts = accounts_address(config.chain_id)
+            .ok_or(FullNodeError::UnknownChain(config.chain_id))?;
+        let full_node = FullNode::new(FullNodeConfig {
+            url: config.blockchain_provider.clone(),
+            api_key: config.blockchain_api_key.clone(),
+            chain_id: config.chain_id,
+            retry_count: config.full_node_retry_count,
+            retry_delay: config.full_node_retry_delay,
+            timeout: config.full_node_timeout,
+        })?;
+        Ok(Self {
+            full_node,
+            accounts,
+        })
+    }
+
+    /// Fails unless the full node reports the configured chain ID. The chain ID
+    /// selects the Accounts address, which holds no contract on another chain.
+    pub async fn verify_chain_id(&self) -> Result<(), FullNodeError> {
+        self.full_node.verify_chain_id().await
+    }
+
     async fn read_dek(&self, account: Address) -> Result<String, DekLookupError> {
-        let accounts = IAccounts::new(self.accounts, &self.provider);
-        let lookup = retry_with_backoff(self.retry_count, self.retry_delay, || async {
-            accounts
-                .getDataEncryptionKey(account)
-                .call()
-                .await
-                .map_err(|e| {
-                    let error = self.redact(&e);
-                    warn!(%error, %account, "failed to fetch DEK");
-                    DekLookupError::FullNode(error)
-                })
-        });
-        let dek = tokio::time::timeout(self.timeout, lookup)
+        let accounts = IAccounts::new(self.accounts, self.full_node.provider());
+        let dek = self
+            .full_node
+            .with_retries(|| async {
+                accounts
+                    .getDataEncryptionKey(account)
+                    .call()
+                    .await
+                    .map_err(|e| {
+                        let error = self.full_node.redact(&e);
+                        warn!(%error, %account, "failed to fetch DEK");
+                        DekLookupError::FullNode(error)
+                    })
+            })
             .await
             .map_err(|_| {
                 warn!(%account, "timed out fetching DEK");
@@ -522,7 +587,15 @@ mod tests {
     #[test]
     fn redaction_skips_an_empty_query() {
         let url = "http://127.0.0.1:1/?";
-        let lookup = FullNodeDekLookup::new(&config_for(url)).unwrap();
+        let lookup = FullNode::new(FullNodeConfig {
+            url: url.to_string(),
+            api_key: None,
+            chain_id: 11142220,
+            retry_count: 0,
+            retry_delay: Duration::from_millis(1),
+            timeout: Duration::from_secs(5),
+        })
+        .unwrap();
 
         assert_eq!(lookup.redact(&"connection refused"), "connection refused");
         assert_eq!(
