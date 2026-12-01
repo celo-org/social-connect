@@ -70,7 +70,7 @@ yarn cs                 # Create a changeset
 
 Subjects follow [Scoped Commits](https://scopedcommits.com): `<scope>: <description>`, for example `monitor: set CHAIN_ID for the mainnet deploy`. There is no type prefix such as `feat` or `fix`.
 
-- The scope names the component the commit changes. An app or package takes its directory name (`signer`, `combiner`, `monitor`, `common`, `identity`, `odis-identifiers`, `encrypted-backup`). A Rust crate takes its directory name under `rust/` plus `-rs` (`signer-rs`), which keeps it apart from the TS app of the same name. Changes outside the components use `ci`, `deps` or `docs`.
+- The scope names the component the commit changes. An app or package takes its directory name (`signer`, `combiner`, `monitor`, `common`, `identity`, `odis-identifiers`, `encrypted-backup`). A Rust crate takes its directory name under `rust/` plus `-rs` (`signer-rs`, `common-rs`), which keeps it apart from the TS app or package of the same name. Changes outside the components use `ci`, `deps` or `docs`.
 - A commit that changes two components names both, separated by a comma. One that changes the whole repo uses `treewide`.
 - Merges and reverts keep Git's default subject.
 - The description is imperative, starts in lower case and has no full stop. It does not repeat the scope: `signer-rs: add JSON log output`, not `signer-rs: add JSON log output to the Rust signer`.
@@ -104,7 +104,7 @@ The Rust signer (`rust/signer`, crate name `odis-signer`) is a near-complete por
 
 ### Structure
 
-Cargo workspace with root `Cargo.toml` and single member `rust/signer`. The crate is both a binary (`main.rs`) and library (`lib.rs` re-exports all modules).
+Cargo workspace with root `Cargo.toml` and three members: `rust/signer`, `rust/combiner` and `rust/common`. The signer crate is both a binary (`main.rs`) and library (`lib.rs` re-exports all modules).
 
 ```
 rust/signer/src/
@@ -112,12 +112,11 @@ rust/signer/src/
   server.rs               # Router construction, AppState, startup checks, background pruning task
   config.rs               # Config struct parsed from env vars via dotenvy
   handlers.rs             # HTTP handlers (PNP sign, quota, domain stubs, status)
-  types.rs                # Request/response structs, axum extractors
-  auth.rs                 # EIP-191 wallet key + DEK (secp256k1/SHA-256) authentication
+  types.rs                # Request/response structs, key version header parsing
+  auth.rs                 # Authorization header extractor
   crypto.rs               # BLS blind partial signature (bls12-377 G2Scheme)
   errors.rs               # OdisError → HTTP status + JSON error response
-  metrics.rs              # Prometheus recorder + http_metrics_layer middleware, upkeep task
-  logging.rs              # Log output as text or JSON (LOG_FORMAT), request trace layer of both services
+  metrics.rs              # Prometheus recorder + http_metrics_layer middleware
   account_service/        # Trait + impls: mock, on-chain client, caching (moka), metered
   key_management/         # Trait + impls: mock (dev key shares), Google Secret Manager
   request_service/        # Trait + impls: SQLite (WAL mode), Postgres, legacy TS->canonical ETL, metered
@@ -126,7 +125,7 @@ rust/signer/tests/
   postgres_integration.rs # Postgres backend and ETL against a real Postgres
   startup.rs              # The built binary's refusals to start, as the operator reads them
   proxy.rs                # Full node lookups go through the proxy, as one test in its own process
-  data/                   # BLS and wallet-key vectors from the TS libraries, and the scripts that write them
+  data/                   # BLS vectors from the TS library, and the script that writes them
 ```
 
 ### Endpoints
@@ -157,7 +156,7 @@ just run-e2e-signer # start local signer with mock keys against Celo Sepolia
 just test-e2e       # run TS E2E tests against local signer
 ```
 
-The default `just` target runs: check, fmt-check, clippy, test.
+The default `just` target runs: check, fmt-check, clippy, check-tls, check-combiner-deps, test.
 
 ### Docker
 
@@ -176,7 +175,6 @@ A combiner uses Rust and TS signers side by side, so a request the combiner forw
 - Both backends share one canonical `requests`/`accounts` schema; addresses are stored EIP-55 checksummed (`Address::to_string()`).
 - A query is charged once per account, so `requests` has one row per `(caller_address, blinded_query)`, never one per key version. The row keeps the signature and the key version that made it (`key_version`, NULL when unknown: TS imports). `/sign` serves the stored signature only when that version equals the request's resolved version; otherwise it signs again and `record_request` reports the query as already charged. Do not infer a version for a NULL row.
 - Postgres can import legacy TS-signer data (`accountsOnChain`/`requestsOnChain`) into the canonical schema when `MIGRATE_LEGACY_DATA=true`: a one-time, marker-guarded, transactional ETL that re-checksums addresses, drops NULL-signature rows, sums quota across address casings, and keeps the latest duplicate request. It never runs twice (guarded by a `legacy_migration` marker row). Without the flag, the signer refuses to start on a database that holds legacy tables but no marker row. See `request_service/legacy_migration.rs`.
-- Both routers take their request trace layer from `logging::http_trace_layer()`, which logs a 5xx response at ERROR as `response failed`. A handler whose 5xx is the intended answer, as the 503 of the domain stubs, puts `ExpectedServerError` into the response's extensions and logs the request at INFO itself. Set the marker in the handler, not on an error type, so a real failure with the same status is still logged.
 - Service traits (`AccountService`, `PnpRequestService`, `KeyProvider`) behind `Arc<dyn Trait>` in `AppState` for testability
 - Each service has a metered wrapper adding Prometheus counters/histograms
 - Integration tests use `tower::ServiceExt::oneshot` with real SQLite (not mocked); the Postgres backend and ETL are tested against a real Postgres via testcontainers (needs Docker — skipped locally when absent, required in CI via `ODIS_REQUIRE_POSTGRES_TESTS`)
@@ -194,12 +192,12 @@ A combiner uses Rust and TS signers side by side, so a request the combiner forw
 - To test a database failure, break a real SQLite file from a second connection (see `database_failures_return_the_ts_error_strings`); do not fake the request service.
 - Tests that read a counter compare its value before and after. They are exact under `cargo nextest`, which runs each test in its own process; under plain `cargo test` all tests share one metrics recorder.
 - `tests/data/bls_vectors.json` holds what the TS signer's BLS library answers. Do not edit it by hand; regenerate it with `node rust/signer/tests/data/generate_bls_vectors.js`. A change to the `threshold-bls` pin must keep `signatures_equal_the_ts_library` and `edge_inputs_are_answered_as_by_the_ts_library` passing; the one known difference is named in the second test.
-- `tests/data/wallet_key_vectors.json` holds wallet-key signatures made by `@celo/utils` and by viem, and what the TS services answer for each. Do not edit it by hand; regenerate it with `node rust/signer/tests/data/generate_wallet_key_vectors.js`. The wallet-key hash counts the body length in UTF-16 code units, as `@celo/utils` does, not in bytes as EIP-191 says.
+- `rust/common/tests/data/wallet_key_vectors.json` holds wallet-key signatures made by `@celo/utils` and by viem, and what the TS services answer for each. Do not edit it by hand; regenerate it with `node rust/common/tests/data/generate_wallet_key_vectors.js`. The wallet-key hash counts the body length in UTF-16 code units, as `@celo/utils` does, not in bytes as EIP-191 says.
 - Make sure linting and tests pass, add common tasks to the justfile
 
 ## Rust Combiner Port
 
-The Rust combiner (`rust/combiner`, crate name `odis-combiner`) is a port of the TypeScript combiner's PNP endpoints. It depends on `odis-signer` for authentication, logging, env helpers and request types (`AuthenticationMethod`, `KEY_VERSION_HEADER`, `is_valid_blinded_phone_number`). The domain endpoints return 503 stubs. The crate is both a binary (`main.rs`) and a library (`lib.rs` re-exports all modules).
+The Rust combiner (`rust/combiner`, crate name `odis-combiner`) is a port of the TypeScript combiner's PNP endpoints. It takes the code it shares with the signer from `odis-common`: authentication, logging, env helpers, request types (`AuthenticationMethod`, `KEY_VERSION_HEADER`, `is_valid_blinded_phone_number`), error strings, the full node client, body limits, the shutdown signal and metrics upkeep. It uses `odis-signer` only in its tests. The domain endpoints return 503 stubs. The crate is both a binary (`main.rs`) and a library (`lib.rs` re-exports all modules).
 
 ### Structure
 
@@ -216,7 +214,7 @@ rust/combiner/src/
   signers.rs              # Concurrent signer calls under one deadline, answer classification
   signature.rs            # BLS combine and verify, key versions, share index binding
   quota.rs                # Quota state and discrepancy warnings over the signers' answers
-  errors.rs               # TS error and warning strings, byte for byte
+  errors.rs               # Failure: the error answer, its body in the TS combiner's key order
   metrics.rs              # Metric names, Prometheus recorder, request metrics layer
 rust/combiner/tests/
   sign.rs                 # /sign in front of real Rust signers
@@ -249,6 +247,7 @@ The signer's recipes cover the combiner too (`just`, `just test`, `just clippy`,
 
 ```bash
 just check-tls                                   # fail if Cargo.lock holds a TLS stack other than rustls
+just check-combiner-deps                         # fail if the combiner links odis-signer, sqlx or Secret Manager outside its tests
 just test-differential                           # compare with the TS combiner on the same requests; needs `yarn build` first
 just test-e2e-combiner <url> <version>           # TS end-to-end suite against the combiner at <url> that reports <version>
 ```
@@ -271,3 +270,32 @@ A client and an operator must see the TS combiner's answers: status, body, error
 - Metric names are the TS combiner's, label names snake_case. The recorder is global to the process. Outside tests, only `main.rs` installs it, and the router takes the handle. A test installs the combiner's recorder only in a process with no in-process Rust signer: its own test binary (`tests/recorder.rs`, `tests/metrics.rs`) or once per process through a `OnceLock` (`tests/server.rs`). Tests that run Rust signers in-process use `odis_signer::metrics::install_recorder()` (`tests/common/mod.rs`).
 - Tests run the combiner in front of real `odis-signer` routers on real ports; misbehaving signers are small axum servers. Assert the exact error string or the whole body.
 - `tests/data/canonical_body_vectors.json` and `tests/data/combine_vectors.json` hold what the TS code answers. Do not edit them by hand; regenerate with `node rust/combiner/tests/data/generate_canonical_body_vectors.js` and `node rust/combiner/tests/data/generate_combine_vectors.js`.
+
+## Rust Common Library
+
+The library `odis-common` (`rust/common`, commit scope `common-rs`) holds the code the Rust signer and combiner share. It has no `main.rs`. `just` and `just test` cover it, since they run on the workspace.
+
+### Structure
+
+```
+rust/common/src/
+  auth.rs                 # Wallet key (EIP-191) and DEK signature checks, as the TS services make them
+  config.rs               # Env var helpers, ConfigError, LogFormat
+  errors.rs               # TS error and warning strings, byte for byte
+  full_node.rs            # Full node client (apiKey header, retries, timeout, chain ID check, URL redaction), Accounts contract and its addresses
+  logging.rs              # Log output as text or JSON (LOG_FORMAT), request trace layer, LogCapture for tests
+  metrics.rs              # Upkeep task that folds histogram samples into buckets
+  server.rs               # Request body limits, shutdown on SIGINT or SIGTERM
+  types.rs                # KEY_VERSION_HEADER, AuthenticationMethod, is_valid_blinded_phone_number
+rust/common/tests/
+  data/                   # Wallet-key vectors from the TS libraries, and the script that writes them
+```
+
+### Design Decisions
+- Code that is the same in both services lives here. Where the services behave differently, each keeps its own code: the signer's `Authorization` extractor and the combiner's `authenticate`, the failure bodies (`OdisError`, `Failure`), key version header parsing, BLS signing and combining, the metric recorders and request metrics layers, and the DEK caches.
+- Anything that writes `version` stays in a service, because `env!("CARGO_PKG_VERSION")` expands to the version of the crate it is compiled in.
+- Log lines from library code carry a target under `odis_common`, such as `odis_common::auth`, not the service's. A `RUST_LOG` filter by crate needs both, as in `RUST_LOG=odis_signer=debug,odis_common=debug`.
+- A change here that a client or operator can see goes into the changelog of each service that uses the code.
+- Both routers take their request trace layer from `odis_common::logging::http_trace_layer()`, which logs a 5xx response at ERROR as `response failed`. A handler whose 5xx is the intended answer, as the 503 of the domain stubs, puts `ExpectedServerError` into the response's extensions and logs the request at INFO itself. Set the marker in the handler, not on an error type, so a real failure with the same status is still logged.
+- `ExpectedServerError` has one definition, in `odis_common::logging`. The trace layer finds the marker by its type, so a type of the same name defined anywhere else goes unseen and the response is logged as a failure.
+- `odis-combiner` uses `odis-signer` only in its tests, so the combiner links no signer code, storage or key store. `just check-combiner-deps`, run by `just` and CI, fails when the combiner's normal dependency tree holds `odis-signer`, `sqlx` or `google-cloud-secretmanager-v1`.
