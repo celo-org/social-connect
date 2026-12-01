@@ -212,6 +212,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicU32, Ordering};
 
     #[test]
     fn redaction_skips_an_empty_query() {
@@ -231,5 +232,37 @@ mod tests {
             lookup.redact(&format!("error sending request for url ({url})")),
             "error sending request for url (<BLOCKCHAIN_PROVIDER>)"
         );
+    }
+
+    #[tokio::test]
+    async fn retry_succeeds_first_try() {
+        let result: Result<u32, &str> =
+            retry_with_backoff(3, Duration::from_millis(1), || async { Ok(42) }).await;
+        assert_eq!(result.unwrap(), 42);
+    }
+
+    #[tokio::test]
+    async fn retry_succeeds_after_failures() {
+        let attempts = AtomicU32::new(0);
+        let result: Result<u32, &str> = retry_with_backoff(3, Duration::from_millis(1), || async {
+            let n = attempts.fetch_add(1, Ordering::SeqCst);
+            if n < 2 { Err("not yet") } else { Ok(99) }
+        })
+        .await;
+        assert_eq!(result.unwrap(), 99);
+        assert_eq!(attempts.load(Ordering::SeqCst), 3);
+    }
+
+    #[tokio::test]
+    async fn retry_exhausts_all_attempts() {
+        let attempts = AtomicU32::new(0);
+        let result: Result<u32, &str> = retry_with_backoff(2, Duration::from_millis(1), || async {
+            attempts.fetch_add(1, Ordering::SeqCst);
+            Err("always fails")
+        })
+        .await;
+        assert_eq!(result.unwrap_err(), "always fails");
+        // 1 initial + 2 retries = 3 attempts
+        assert_eq!(attempts.load(Ordering::SeqCst), 3);
     }
 }
