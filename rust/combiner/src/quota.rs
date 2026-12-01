@@ -2,7 +2,7 @@
 //!
 //! Pure functions: the caller counts the returned warnings.
 
-use crate::errors::{
+use odis_common::errors::{
     INCONSISTENT_SIGNER_QUERY_MEASUREMENTS, INCONSISTENT_SIGNER_QUOTA_MEASUREMENTS,
     SIGNER_RESPONSE_DISCREPANCIES,
 };

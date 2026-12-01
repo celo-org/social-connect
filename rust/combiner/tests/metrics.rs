@@ -14,11 +14,11 @@ use axum::http::StatusCode;
 use axum::{Json, Router};
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
 use odis_combiner::config::{Config, SignerEntry};
-use odis_combiner::errors::{FAILURE_TO_GET_DEK, FULL_NODE_ERROR};
 use odis_combiner::metrics::install_recorder;
 use odis_combiner::server::build_router;
 use odis_combiner::signature::KeyVersion;
 use odis_common::config::LogFormat;
+use odis_common::errors::{FAILURE_TO_GET_DEK, FULL_NODE_ERROR};
 use serde_json::{Value, json};
 
 use common::*;

@@ -13,10 +13,10 @@ use alloy::transports::http::reqwest;
 use async_trait::async_trait;
 use metrics::{counter, histogram};
 use moka::future::Cache;
+use odis_common::errors::{FAILURE_TO_GET_DEK, FULL_NODE_ERROR};
 use tracing::warn;
 
 use crate::config::Config;
-use crate::errors::{FAILURE_TO_GET_DEK, FULL_NODE_ERROR};
 use crate::metrics::{BLOCKCHAIN_ERRORS, ERRORS, FULL_NODE_LATENCY};
 
 sol! {
