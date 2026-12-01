@@ -31,18 +31,7 @@ async fn main() {
 
     tracing::info!("ODIS signer listening on port {port}");
     axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown_signal())
+        .with_graceful_shutdown(odis_common::server::shutdown_signal())
         .await
         .expect("server error");
-}
-
-async fn shutdown_signal() {
-    let ctrl_c = tokio::signal::ctrl_c();
-    let mut sigterm = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
-        .expect("failed to register SIGTERM handler");
-
-    tokio::select! {
-        _ = ctrl_c => tracing::info!("received SIGINT, shutting down"),
-        _ = sigterm.recv() => tracing::info!("received SIGTERM, shutting down"),
-    }
 }

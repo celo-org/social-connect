@@ -3675,6 +3675,7 @@ dependencies = [
  "base64 0.22.1",
  "hex",
  "k256",
+ "metrics-exporter-prometheus",
  "serde",
  "serde_json",
  "sha2 0.10.9",

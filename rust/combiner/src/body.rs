@@ -9,10 +9,8 @@ use std::fmt;
 
 use axum::http::header::{CONTENT_ENCODING, CONTENT_TYPE};
 use axum::http::{HeaderMap, HeaderValue};
+use odis_common::server::BODY_CHAR_LIMIT;
 use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
-
-/// The most UTF-16 code units the canonical body may have.
-pub const BODY_CHAR_LIMIT: usize = 16_000;
 
 /// The largest integer JavaScript holds exactly, 2^53 - 1.
 const MAX_SAFE_INTEGER: i64 = 9_007_199_254_740_991;

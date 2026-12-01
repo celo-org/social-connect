@@ -16,6 +16,7 @@ use metrics_exporter_prometheus::PrometheusHandle;
 use odis_common::errors::UNKNOWN_ERROR;
 use odis_common::full_node::FullNodeError;
 use odis_common::logging::http_trace_layer;
+use odis_common::server::TRANSPORT_BODY_LIMIT_BYTES;
 use tower_http::limit::RequestBodyLimitLayer;
 
 use crate::config::Config;
@@ -24,10 +25,6 @@ use crate::errors::Failure;
 use crate::handlers::{domain_handler, pnp_quota_handler, pnp_sign_handler, status_handler};
 use crate::metrics::{self, ENDPOINT_HANDLER_ERRORS, ERRORS, UNKNOWN_ERRORS};
 use crate::signers::build_client;
-
-/// Largest request body read from the network, as the TS combiner's
-/// `express.json({ limit: '0.2mb' })`.
-pub const TRANSPORT_BODY_LIMIT_BYTES: usize = 209_715;
 
 /// The CORS headers every response carries, spelled as the TS combiner's `cors`
 /// middleware spells them.

@@ -1,7 +1,7 @@
 //! Metric names and the process-global Prometheus recorder. Names are the TS
 //! combiner's (`apps/combiner/src/common/metrics.ts`); labels are snake_case.
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use ::metrics::{counter, histogram};
 use axum::extract::{MatchedPath, Request};
@@ -37,9 +37,6 @@ pub const SIGNER_TAIL_LATENCY: &str = "signer_tail_latency";
 /// Bucket bounds of every histogram, the TS combiner's `buckets`.
 pub const HISTOGRAM_BUCKETS: &[f64] = &[0.001, 0.01, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0];
 
-/// How often histogram samples are folded into buckets, the exporter's default.
-const UPKEEP_INTERVAL: Duration = Duration::from_secs(5);
-
 /// Installs the process-global recorder with the TS buckets and the global `app`
 /// label, and exports `CONNECTION_CLOSED` at 0, so that `rate()` and
 /// `increase()` see the first event after a restart. Setting the buckets makes
@@ -52,21 +49,6 @@ pub fn install_recorder(service_name: &str) -> Result<PrometheusHandle, BuildErr
         .install_recorder()?;
     counter!(CONNECTION_CLOSED).increment(0);
     Ok(handle)
-}
-
-/// Runs the recorder's upkeep on an interval.
-///
-/// The recorder keeps every histogram sample in memory until it is folded into
-/// buckets, which happens when `/metrics` is rendered or upkeep runs. Without
-/// this task, memory grows with every request while nothing scrapes the
-/// combiner. The exporter leaves this to the caller of `install_recorder`.
-pub fn spawn_upkeep_task(handle: PrometheusHandle) {
-    tokio::spawn(async move {
-        loop {
-            tokio::time::sleep(UPKEEP_INTERVAL).await;
-            handle.run_upkeep();
-        }
-    });
 }
 
 /// The routes the request metrics count, as the TS combiner counts only its API
