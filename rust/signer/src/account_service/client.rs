@@ -1,12 +1,11 @@
-use std::future::Future;
 use std::time::Duration;
 
-use alloy::network::Ethereum;
 use alloy::primitives::{Address, U256, address};
-use alloy::providers::{Provider, ProviderBuilder, RootProvider};
 use alloy::sol;
-use alloy::transports::http::reqwest;
 use async_trait::async_trait;
+use odis_common::full_node::{
+    FullNode, FullNodeConfig, FullNodeError, IAccounts, MAINNET_ACCOUNTS, SEPOLIA_ACCOUNTS,
+};
 use tracing::warn;
 
 use super::{AccountService, PnpAccount};
@@ -14,11 +13,6 @@ use crate::config::Config;
 use crate::errors::OdisError;
 
 sol! {
-    #[sol(rpc)]
-    interface IAccounts {
-        function getDataEncryptionKey(address account) external view returns (bytes);
-    }
-
     #[sol(rpc)]
     interface IOdisPayments {
         function totalPaidCUSD(address account) external view returns (uint256);
@@ -39,57 +33,22 @@ fn default_contract_addresses(chain_id: u64) -> Option<ContractAddresses> {
     match chain_id {
         // Celo mainnet
         42220 => Some(ContractAddresses {
-            accounts: address!("0x7d21685C17607338b313a7174bAb6620baD0aaB7"),
+            accounts: MAINNET_ACCOUNTS,
             odis_payments: address!("0xae6b29f31b96e61dddc792f45fda4e4f0356d0cb"),
         }),
         // Celo Sepolia
         11142220 => Some(ContractAddresses {
-            accounts: address!("0x44957232699ca060B607E77083bDACD350d6b6d1"),
+            accounts: SEPOLIA_ACCOUNTS,
             odis_payments: address!("0x96AfaE75F12A759c1dFB364ce93548c3Bd242D58"),
         }),
         _ => None,
     }
 }
 
-/// Name of the header that carries the full node API key, as the TS signer sends it.
-const API_KEY_HEADER: &str = "apiKey";
-
-/// Builds the HTTP client for full node requests. With an API key, every
-/// request carries it in the `apiKey` header.
-fn build_http_client(api_key: Option<&str>) -> Result<reqwest::Client, OdisError> {
-    let mut headers = reqwest::header::HeaderMap::new();
-    if let Some(api_key) = api_key {
-        let mut value = reqwest::header::HeaderValue::from_str(api_key).map_err(|_| {
-            warn!("BLOCKCHAIN_API_KEY is not a valid HTTP header value");
-            OdisError::FullNodeError
-        })?;
-        // Keeps the key out of debug output of the header map.
-        value.set_sensitive(true);
-        headers.insert(API_KEY_HEADER, value);
-    }
-    reqwest::Client::builder()
-        .default_headers(headers)
-        .build()
-        .map_err(|e| {
-            warn!(error = %e, "failed to build full node HTTP client");
-            OdisError::FullNodeError
-        })
-}
-
 pub struct ClientAccountService {
-    chain_id: u64,
+    full_node: FullNode,
     contracts: ContractAddresses,
-    provider: RootProvider<Ethereum>,
-    retry_count: u32,
-    retry_delay: Duration,
-    /// Limit for one contract lookup, all of its retries included, as in the TS
-    /// signer. A sign request keeps running after its caller has gone, so a full
-    /// node that never answers must not hold it for long.
-    lookup_timeout: Duration,
     query_price_per_cusd: f64,
-    /// Forms of `BLOCKCHAIN_PROVIDER` that log lines must not carry: some
-    /// providers put the API key in the URL, and transport errors name the URL.
-    secrets: Vec<String>,
 }
 
 impl ClientAccountService {
@@ -121,45 +80,39 @@ impl ClientAccountService {
                 OdisError::FullNodeError
             })?;
 
-        let url: reqwest::Url = provider_url.parse().map_err(|_| {
-            warn!("invalid BLOCKCHAIN_PROVIDER URL");
+        let full_node = FullNode::new(FullNodeConfig {
+            url: provider_url.to_string(),
+            api_key: config.blockchain_api_key.clone(),
+            chain_id: config.chain_id,
+            retry_count: config.full_node_retry_count,
+            retry_delay: Duration::from_millis(config.full_node_retry_delay_ms),
+            // Limit for one contract lookup, all of its retries included, as in the TS
+            // signer. A sign request keeps running after its caller has gone, so a full
+            // node that never answers must not hold it for long.
+            timeout: Duration::from_millis(config.full_node_timeout_ms),
+        })
+        .map_err(|error| {
+            match error {
+                FullNodeError::InvalidUrl => warn!("invalid BLOCKCHAIN_PROVIDER URL"),
+                FullNodeError::InvalidApiKey => {
+                    warn!("BLOCKCHAIN_API_KEY is not a valid HTTP header value")
+                }
+                FullNodeError::Client(e) => {
+                    warn!(error = %e, "failed to build full node HTTP client")
+                }
+                other => warn!(error = %other, "failed to build full node HTTP client"),
+            }
             OdisError::FullNodeError
         })?;
-        // Longest first, so a full URL is replaced before the path inside it.
-        let mut secrets = vec![provider_url.to_string(), url.to_string()];
-        if url.path().len() > 1 {
-            secrets.push(url.path().to_string());
-        }
-        // A URL that ends in `?` has an empty query, and replacing an empty string would put
-        // the marker between every character.
-        if let Some(query) = url.query().filter(|query| !query.is_empty()) {
-            secrets.push(query.to_string());
-        }
-        let http_client = build_http_client(config.blockchain_api_key.as_deref())?;
-        let provider = ProviderBuilder::default().connect_reqwest(http_client, url);
 
         Ok(Self {
-            chain_id: config.chain_id,
+            full_node,
             contracts: ContractAddresses {
                 accounts,
                 odis_payments,
             },
-            provider,
-            retry_count: config.full_node_retry_count,
-            retry_delay: Duration::from_millis(config.full_node_retry_delay_ms),
-            lookup_timeout: Duration::from_millis(config.full_node_timeout_ms),
             query_price_per_cusd: config.query_price_per_cusd,
-            secrets,
         })
-    }
-
-    /// The text of a full node error with the provider URL removed.
-    fn redact(&self, error: &impl std::fmt::Display) -> String {
-        let mut text = error.to_string();
-        for secret in &self.secrets {
-            text = text.replace(secret.as_str(), "<BLOCKCHAIN_PROVIDER>");
-        }
-        text
     }
 
     /// Fails unless the full node reports the configured chain ID.
@@ -169,41 +122,34 @@ impl ClientAccountService {
     /// checks this once at startup. A full node that does not answer fails the
     /// check too.
     pub async fn verify_chain_id(&self) -> Result<(), OdisError> {
-        let lookup = retry_with_backoff(self.retry_count, self.retry_delay, || async {
-            self.provider.get_chain_id().await.map_err(|e| {
-                warn!(error = %self.redact(&e), "failed to fetch the full node's chain ID");
-                OdisError::FullNodeError
-            })
-        });
-        let node_chain_id = tokio::time::timeout(self.lookup_timeout, lookup)
-            .await
-            .map_err(|_| {
-                warn!("timed out fetching the full node's chain ID");
-                OdisError::FullNodeError
-            })??;
-
-        if node_chain_id != self.chain_id {
-            tracing::error!(
-                configured = self.chain_id,
-                full_node = node_chain_id,
-                "CHAIN_ID does not match the chain of the full node at BLOCKCHAIN_PROVIDER"
-            );
-            return Err(OdisError::FullNodeError);
-        }
-        Ok(())
+        self.full_node.verify_chain_id().await.map_err(|error| {
+            if let FullNodeError::ChainIdMismatch {
+                configured,
+                full_node,
+            } = error
+            {
+                tracing::error!(
+                    configured,
+                    full_node,
+                    "CHAIN_ID does not match the chain of the full node at BLOCKCHAIN_PROVIDER"
+                );
+            }
+            OdisError::FullNodeError
+        })
     }
 
     async fn get_dek(&self, address: Address) -> Result<String, OdisError> {
-        let accounts = IAccounts::new(self.contracts.accounts, &self.provider);
+        let accounts = IAccounts::new(self.contracts.accounts, self.full_node.provider());
 
-        let lookup = retry_with_backoff(self.retry_count, self.retry_delay, || async {
-            let result = accounts.getDataEncryptionKey(address).call().await;
-            result.map(|r| r.0).map_err(|e| {
-                warn!(error = %self.redact(&e), %address, "failed to fetch DEK");
-                OdisError::FailureToGetDek
+        let dek_bytes = self
+            .full_node
+            .with_retries(|| async {
+                let result = accounts.getDataEncryptionKey(address).call().await;
+                result.map(|r| r.0).map_err(|e| {
+                    warn!(error = %self.full_node.redact(&e), %address, "failed to fetch DEK");
+                    OdisError::FailureToGetDek
+                })
             })
-        });
-        let dek_bytes = tokio::time::timeout(self.lookup_timeout, lookup)
             .await
             .map_err(|_| {
                 warn!(%address, "timed out fetching DEK");
@@ -214,16 +160,17 @@ impl ClientAccountService {
     }
 
     async fn get_total_quota(&self, address: Address) -> Result<u32, OdisError> {
-        let payments = IOdisPayments::new(self.contracts.odis_payments, &self.provider);
+        let payments = IOdisPayments::new(self.contracts.odis_payments, self.full_node.provider());
 
-        let lookup = retry_with_backoff(self.retry_count, self.retry_delay, || async {
-            let result = payments.totalPaidCUSD(address).call().await;
-            result.map_err(|e| {
-                warn!(error = %self.redact(&e), %address, "failed to fetch total paid");
-                OdisError::FailureToGetTotalQuota
+        let total_paid = self
+            .full_node
+            .with_retries(|| async {
+                let result = payments.totalPaidCUSD(address).call().await;
+                result.map_err(|e| {
+                    warn!(error = %self.full_node.redact(&e), %address, "failed to fetch total paid");
+                    OdisError::FailureToGetTotalQuota
+                })
             })
-        });
-        let total_paid = tokio::time::timeout(self.lookup_timeout, lookup)
             .await
             .map_err(|_| {
                 warn!(%address, "timed out fetching total paid");
@@ -267,37 +214,6 @@ fn calculate_quota(total_paid_wei: U256, query_price_per_cusd: f64) -> u32 {
     quota.try_into().unwrap_or(u32::MAX)
 }
 
-/// Retry an async operation with exponential backoff (1.5x multiplier).
-async fn retry_with_backoff<F, Fut, T, E>(
-    max_retries: u32,
-    initial_delay: Duration,
-    mut f: F,
-) -> Result<T, E>
-where
-    F: FnMut() -> Fut,
-    Fut: Future<Output = Result<T, E>>,
-{
-    let mut delay = initial_delay;
-
-    // Initial attempt
-    let mut last_err = match f().await {
-        Ok(val) => return Ok(val),
-        Err(e) => e,
-    };
-
-    // Retries with backoff
-    for _ in 0..max_retries {
-        tokio::time::sleep(delay).await;
-        delay = delay.mul_f64(1.5);
-        match f().await {
-            Ok(val) => return Ok(val),
-            Err(e) => last_err = e,
-        }
-    }
-
-    Err(last_err)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -305,7 +221,6 @@ mod tests {
     use alloy::primitives::U256;
     use axum::http::HeaderMap;
     use odis_common::config::LogFormat;
-    use std::sync::atomic::{AtomicU32, Ordering};
     use std::sync::{Arc, Mutex};
 
     /// Chain ID that the local full node reports.
@@ -529,18 +444,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn redaction_skips_an_empty_query() {
-        let url = "http://127.0.0.1:1/?";
-        let service = ClientAccountService::new(&config_for(url.to_string(), None)).unwrap();
-
-        assert_eq!(service.redact(&"connection refused"), "connection refused");
-        assert_eq!(
-            service.redact(&format!("error sending request for url ({url})")),
-            "error sending request for url (<BLOCKCHAIN_PROVIDER>)"
-        );
-    }
-
     #[tokio::test]
     async fn lookup_fails_after_the_timeout_when_the_full_node_never_answers() {
         let url = spawn_silent_full_node().await;
@@ -638,37 +541,5 @@ mod tests {
         // Edge cases: zero and negative price
         assert_eq!(calculate_quota(U256::from(1_000u64), 0.0), 0);
         assert_eq!(calculate_quota(U256::from(1_000u64), -1.0), 0);
-    }
-
-    #[tokio::test]
-    async fn retry_succeeds_first_try() {
-        let result: Result<u32, &str> =
-            retry_with_backoff(3, Duration::from_millis(1), || async { Ok(42) }).await;
-        assert_eq!(result.unwrap(), 42);
-    }
-
-    #[tokio::test]
-    async fn retry_succeeds_after_failures() {
-        let attempts = AtomicU32::new(0);
-        let result: Result<u32, &str> = retry_with_backoff(3, Duration::from_millis(1), || async {
-            let n = attempts.fetch_add(1, Ordering::SeqCst);
-            if n < 2 { Err("not yet") } else { Ok(99) }
-        })
-        .await;
-        assert_eq!(result.unwrap(), 99);
-        assert_eq!(attempts.load(Ordering::SeqCst), 3);
-    }
-
-    #[tokio::test]
-    async fn retry_exhausts_all_attempts() {
-        let attempts = AtomicU32::new(0);
-        let result: Result<u32, &str> = retry_with_backoff(2, Duration::from_millis(1), || async {
-            attempts.fetch_add(1, Ordering::SeqCst);
-            Err("always fails")
-        })
-        .await;
-        assert_eq!(result.unwrap_err(), "always fails");
-        // 1 initial + 2 retries = 3 attempts
-        assert_eq!(attempts.load(Ordering::SeqCst), 3);
     }
 }
