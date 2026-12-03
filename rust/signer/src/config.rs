@@ -41,7 +41,8 @@ pub struct Config {
     pub odis_payments_contract_address: Option<Address>,
     pub full_node_retry_count: u32,
     pub full_node_retry_delay_ms: u64,
-    /// Limit in milliseconds for one full node lookup, retries included.
+    /// Limit in milliseconds for one full node lookup, retries included, or for one try of the
+    /// startup chain ID check.
     pub full_node_timeout_ms: u64,
     pub timeout_ms: u64,
     pub query_price_per_cusd: f64,

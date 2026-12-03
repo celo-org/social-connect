@@ -85,7 +85,8 @@ pub struct FullNodeConfig {
     pub retry_count: u32,
     /// Wait before the first retry; each later wait is 1.5 times the one before.
     pub retry_delay: Duration,
-    /// Limit for one lookup, all of its retries included.
+    /// Limit for one lookup, all of its retries included. The startup chain ID check gives
+    /// each of its tries this limit instead.
     pub timeout: Duration,
 }
 
@@ -96,7 +97,8 @@ pub struct FullNode {
     provider: RootProvider<Ethereum>,
     retry_count: u32,
     retry_delay: Duration,
-    /// Limit for one lookup, all of its retries included.
+    /// Limit for one lookup, all of its retries included, or for one try of
+    /// [`FullNode::verify_chain_id`].
     timeout: Duration,
     /// Forms of `BLOCKCHAIN_PROVIDER` that error text must not carry: some
     /// providers put the API key in the URL, and transport errors name the URL.
@@ -145,19 +147,29 @@ impl FullNode {
     }
 
     /// Fails unless the full node reports the configured chain ID: with `NoChainId` when no
-    /// try succeeds within the timeout, with `ChainIdMismatch` when it reports another chain.
-    /// Each failed try and the timeout are logged.
+    /// try succeeds, with `ChainIdMismatch` when it reports another chain. Each failed or
+    /// timed-out try is logged.
+    ///
+    /// The services make this check once, at startup, where nobody waits for the answer. So
+    /// each try gets the whole `timeout`, unlike the tries of [`FullNode::with_retries`]: a
+    /// process that starts on a busy node can be slow itself, and one slow try must not use up
+    /// the time of those after it.
     pub async fn verify_chain_id(&self) -> Result<(), FullNodeError> {
-        let full_node = self
-            .with_retries(|| async {
-                self.provider.get_chain_id().await.map_err(|e| {
+        let full_node = retry_with_backoff(self.retry_count, self.retry_delay, || async {
+            match tokio::time::timeout(self.timeout, self.provider.get_chain_id()).await {
+                Ok(Ok(chain_id)) => Ok(chain_id),
+                Ok(Err(e)) => {
                     warn!(error = %self.redact(&e), "failed to fetch the full node's chain ID");
-                })
-            })
-            .await
-            .map_err(|_| warn!("timed out fetching the full node's chain ID"))
-            .and_then(|result| result)
-            .map_err(|()| FullNodeError::NoChainId)?;
+                    Err(())
+                }
+                Err(_) => {
+                    warn!("timed out fetching the full node's chain ID");
+                    Err(())
+                }
+            }
+        })
+        .await
+        .map_err(|()| FullNodeError::NoChainId)?;
         if full_node != self.chain_id {
             return Err(FullNodeError::ChainIdMismatch {
                 configured: self.chain_id,
@@ -212,7 +224,116 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::logging::LogCapture;
+    use serde_json::json;
+    use std::sync::Arc;
     use std::sync::atomic::{AtomicU32, Ordering};
+    use tracing::Level;
+
+    const SEPOLIA: u64 = 11142220;
+
+    /// How the stub full node answers one request.
+    #[derive(Clone, Copy)]
+    enum Reply {
+        /// Never answers.
+        Hang,
+        /// Answers with a JSON-RPC error.
+        RpcError,
+        /// Answers with this chain ID.
+        ChainId(u64),
+    }
+
+    /// Starts a full node on a free local port that gives its n-th request the n-th reply, and
+    /// every request after the last the last reply. Returns its URL and the number of requests
+    /// it has received.
+    async fn spawn_full_node(replies: Vec<Reply>) -> (String, Arc<AtomicU32>) {
+        let received = Arc::new(AtomicU32::new(0));
+        let counter = received.clone();
+        let app = axum::Router::new().fallback(
+            move |axum::Json(request): axum::Json<serde_json::Value>| {
+                let n = counter.fetch_add(1, Ordering::SeqCst) as usize;
+                let reply = replies[n.min(replies.len() - 1)];
+                async move {
+                    let mut answer = json!({ "jsonrpc": "2.0", "id": request["id"] });
+                    match reply {
+                        Reply::Hang => {
+                            return std::future::pending::<axum::Json<serde_json::Value>>().await;
+                        }
+                        Reply::RpcError => {
+                            answer["error"] = json!({ "code": -32000, "message": "stub failure" })
+                        }
+                        Reply::ChainId(chain_id) => {
+                            answer["result"] = json!(format!("0x{chain_id:x}"))
+                        }
+                    }
+                    axum::Json(answer)
+                }
+            },
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        (url, received)
+    }
+
+    fn full_node(url: String, retry_count: u32, timeout: Duration) -> FullNode {
+        FullNode::new(FullNodeConfig {
+            url,
+            api_key: None,
+            chain_id: SEPOLIA,
+            retry_count,
+            retry_delay: Duration::from_millis(1),
+            timeout,
+        })
+        .unwrap()
+    }
+
+    fn messages(capture: &LogCapture) -> Vec<String> {
+        capture
+            .lines()
+            .iter()
+            .map(|line| line["message"].as_str().unwrap().to_owned())
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn each_startup_try_gets_the_whole_timeout() {
+        let (url, received) =
+            spawn_full_node(vec![Reply::Hang, Reply::RpcError, Reply::ChainId(SEPOLIA)]).await;
+        let node = full_node(url, 2, Duration::from_millis(200));
+        let capture = LogCapture::default();
+        let _guard = capture.install(Level::WARN);
+
+        assert!(matches!(node.verify_chain_id().await, Ok(())));
+
+        assert_eq!(received.load(Ordering::SeqCst), 3);
+        assert_eq!(
+            messages(&capture),
+            [
+                "timed out fetching the full node's chain ID",
+                "failed to fetch the full node's chain ID",
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn startup_check_fails_once_every_try_has_timed_out() {
+        let (url, received) = spawn_full_node(vec![Reply::Hang]).await;
+        let node = full_node(url, 2, Duration::from_millis(100));
+        let capture = LogCapture::default();
+        let _guard = capture.install(Level::WARN);
+
+        assert!(matches!(
+            node.verify_chain_id().await,
+            Err(FullNodeError::NoChainId)
+        ));
+
+        assert_eq!(received.load(Ordering::SeqCst), 3);
+        assert_eq!(
+            messages(&capture),
+            ["timed out fetching the full node's chain ID"; 3]
+        );
+    }
 
     #[test]
     fn redaction_skips_an_empty_query() {

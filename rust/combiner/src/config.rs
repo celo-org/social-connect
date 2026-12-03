@@ -29,7 +29,8 @@ pub struct Config {
     pub blockchain_provider: String,
     pub blockchain_api_key: Option<String>,
     pub chain_id: u64,
-    /// Limit for one full node lookup, retries included.
+    /// Limit for one full node lookup, retries included, or for one try of the startup chain ID
+    /// check.
     pub full_node_timeout: Duration,
     /// Retries after the first try.
     pub full_node_retry_count: u32,

@@ -44,7 +44,11 @@ such an account can show a higher used quota after the switch than a TS signer r
 The TS image ships a `.env` file that sets `CHAIN_ID=42220`. The Rust image ships none, so a mainnet
 manifest that never set `CHAIN_ID` must set it now. The chain ID selects the contract addresses for
 keys and quota. At startup the signer asks the full node for its chain ID and refuses to start if it
-differs from `CHAIN_ID`, or if the full node does not answer.
+differs from `CHAIN_ID`, or if the full node does not answer. Each try of this check may take
+`FULL_NODE_TIMEOUT_MS`, and a failed try is retried up to `FULL_NODE_RETRY_COUNT` times, so with the
+defaults a full node that never answers stops the start after about 7.3 s: six tries of 1 s and the
+waits between them. A lookup while the signer serves requests gets `FULL_NODE_TIMEOUT_MS` for all of
+its tries together.
 
 `DATABASE_URL` without an `sslmode` parameter uses TLS only if the server offers it and does not
 verify the certificate. Add `?sslmode=verify-full` to get what `DB_USE_SSL=true` gave the TS signer.
