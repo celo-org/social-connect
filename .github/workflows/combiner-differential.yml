@@ -67,6 +67,9 @@ jobs:
 
       - uses: extractions/setup-just@v2
 
+      # Same prefix-key as in rust-signer.yml, which says why.
       - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
 
       - run: just test-differential
