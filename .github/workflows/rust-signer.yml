@@ -43,7 +43,9 @@ jobs:
 
       - uses: taiki-e/install-action@nextest
 
-      - uses: Swatinem/rust-cache@v2
+      # Pinned to a master commit with Swatinem/rust-cache#395, which puts the root Cargo.toml,
+      # and so [profile], into the cache key. Go back to @v2 once a release after 2.9.3 has it.
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266
 
       - run: just build
       - run: just fmt-check

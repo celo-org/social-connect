@@ -67,6 +67,7 @@ jobs:
 
       - uses: extractions/setup-just@v2
 
-      - uses: Swatinem/rust-cache@v2
+      # Same pin as in rust-signer.yml, which says why.
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266
 
       - run: just test-differential
