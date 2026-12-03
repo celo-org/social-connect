@@ -79,6 +79,9 @@ Each refusal names the variable and says what to change.
 - A `CHAIN_ID` other than 42220 (Celo mainnet) or 11142220 (Celo Sepolia). The combiner knows the
   Accounts contract address only for these two chains, and the TS combiner has no variable to set it.
 - A full node that does not answer `eth_chainId`, or that reports a chain other than `CHAIN_ID`.
+  Each try of this check may take `PNP_FULL_NODE_TIMEOUT_MS`, and a failed try is retried up to
+  `PNP_FULL_NODE_RETRY_COUNT` times, so with the defaults a full node that never answers stops the
+  start after about 7.3 s: six tries of 1 s and the waits between them.
 - A signer `url` that does not parse as an `http://` or `https://` URL once the endpoint is
   appended, such as an empty string, a host name without a scheme or a URL that ends in a space.
   The TS combiner starts, and every call to that signer fails unless its entry has a `fallbackUrl`.
@@ -109,7 +112,8 @@ as 0 and not as the default. The Rust combiner stops on an empty number too, inc
 which TS reads as unset and then takes Celo Sepolia. An empty `LOG_FORMAT` is the one empty value
 TS treats as unset (its default is `human`); the Rust combiner stops on it, and its default
 is `text`. `PNP_FULL_NODE_RETRY_COUNT` counts retries after the first try, where TS counts all tries.
-The whole full node lookup is capped at `PNP_FULL_NODE_TIMEOUT_MS`, as in the Rust signer.
+A full node lookup is capped at `PNP_FULL_NODE_TIMEOUT_MS`, all of its tries included, as in the
+Rust signer. Only the startup chain ID check gives each try that time.
 
 TS's viem transport also retries inside each try: network errors, HTTP 403, 408, 413, 429, 500, 502,
 503 and 504, and JSON-RPC errors -1, -32005 and -32603, up to three times (viem 2.37.9). The Rust
