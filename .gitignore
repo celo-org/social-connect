@@ -115,7 +115,11 @@ scripts/failedSDKs.json
 packages/protocol/types/typechain-mento/*.d.ts
 tmp
 docs/examples/lib
-packages/odis-identifiers/lib
+packages/*/lib
+# Signer credentials and TLS keys, kept out of git wherever a checkout holds them.
+gcp-service-account.json
+server.cert
+server.key
 
 # Ignore generated credentials from google-github-actions/auth
 gha-creds-*.json

@@ -32,6 +32,9 @@ jobs:
   check:
     name: Build + Format + Clippy + Test
     runs-on: ubuntu-latest
+    # A run takes 2 to 6 minutes. The differential test pulls a 2.6 GB image and tunnels
+    # through an sshd sidecar, either of which can hang.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
 
@@ -56,8 +59,9 @@ jobs:
       - run: just clippy
       - run: just check-tls
       - run: just check-combiner-deps
-      # Docker is available on ubuntu-latest, so the Postgres/ETL testcontainers
-      # tests run for real. Require them so they can never silently skip.
+      # Docker is available on ubuntu-latest, so the Postgres/ETL and differential
+      # testcontainers tests run for real. Require them so they can never silently skip.
       - run: just test
         env:
           ODIS_REQUIRE_POSTGRES_TESTS: "1"
+          ODIS_REQUIRE_DIFFERENTIAL_TESTS: "1"
