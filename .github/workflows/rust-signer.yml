@@ -43,7 +43,13 @@ jobs:
 
       - uses: taiki-e/install-action@nextest
 
+      # A new key still restores the newest entry with the same prefix, and the save keeps its
+      # stale artifacts. rust-cache 2.9.3 also leaves the root Cargo.toml, and so [profile], out of
+      # the key (Swatinem/rust-cache#395). Bump prefix-key with a [profile] change to start a clean
+      # cache.
       - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
 
       - run: just build
       - run: just fmt-check
