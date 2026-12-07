@@ -5,7 +5,6 @@ import {
   PnpQuotaRequest,
   PnpQuotaResponseFailure,
   PnpQuotaResponseSuccess,
-  SignerEndpoint,
   SignMessageRequest,
   SignMessageResponseFailure,
   SignMessageResponseSuccess,
@@ -34,6 +33,7 @@ import {
   PRIVATE_KEY1,
 } from '../fixtures/values'
 import { expectedServiceVersion, QUERY_PRICE_IN_CUSD } from '../settings'
+import { SignerEndpoint } from './protocol'
 import { getBlindedPhoneNumber, getTestParamsForContext } from './utils'
 
 require('dotenv').config()

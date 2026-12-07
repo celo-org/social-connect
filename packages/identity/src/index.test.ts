@@ -3,14 +3,11 @@ describe('@celo/identity', () => {
     expect(Object.keys(require('./index')).sort()).toEqual([
       'AuthenticationMethod',
       'CombinerEndpoint',
-      'ErrorMessage',
       'KEY_VERSION_HEADER',
       'OdisUtils',
       'PnpQuotaResponseSchema',
       'SignMessageResponseSchema',
-      'SignerEndpoint',
       'WarningMessage',
-      'getMessageDigest',
       'signWithRawKey',
     ])
   })
