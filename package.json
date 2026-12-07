@@ -73,5 +73,5 @@
       "built": false
     }
   },
-  "packageManager": "yarn@4.10.3"
+  "packageManager": "yarn@4.19.0"
 }
