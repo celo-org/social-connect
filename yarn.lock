@@ -742,7 +742,6 @@ __metadata:
     "@celo/utils": "npm:^8.0.3"
     "@types/debug": "npm:^4.1.10"
     "@types/elliptic": "npm:^6.4.16"
-    bignumber.js: "npm:^9.1.2"
     blind-threshold-bls: "npm:@celo/blind-threshold-bls@1.0.0-beta"
     cross-fetch: "npm:3.2.0"
     debug: "npm:^4.1.1"

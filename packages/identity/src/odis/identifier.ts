@@ -180,7 +180,8 @@ export async function getBlindedIdentifier(
   let identifier = getPrefixedIdentifier(plaintextIdentifier, identifierPrefix)
   if (identifierPrefix === IdentifierPrefix.PHONE_NUMBER) {
     if (!isE164Number(plaintextIdentifier)) {
-      throw new Error(`Invalid phone number: ${plaintextIdentifier}`)
+      // The number stays out of the message, which callers may log or report.
+      throw new Error('Invalid phone number, expected E.164 format')
     }
     identifier = plaintextIdentifier
   }
