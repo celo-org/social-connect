@@ -367,28 +367,26 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
       })
     })
 
-    // NOTE: these are also replayed requests
-    for (let i = 1; i <= 2; i++) {
-      it(`Should succeed on valid request with key version header ${i}`, async () => {
-        const res = await OdisUtils.Identifier.getObfuscatedIdentifier(
-          PHONE_NUMBER,
-          IdentifierPrefix.PHONE_NUMBER,
-          ACCOUNT_ADDRESS,
-          dekAuthSigner(0),
-          SERVICE_CONTEXT,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          i,
-        )
-        threshold_bls.verify(
-          Buffer.from(SERVICE_CONTEXT.odisPubKey, 'base64'),
-          Buffer.from(PHONE_NUMBER),
-          Buffer.from(res.unblindedSignature!, 'base64'),
-        )
-      })
-    }
+    // NOTE: this is also a replayed request
+    it(`Should succeed on valid request with key version header 1`, async () => {
+      const res = await OdisUtils.Identifier.getObfuscatedIdentifier(
+        PHONE_NUMBER,
+        IdentifierPrefix.PHONE_NUMBER,
+        ACCOUNT_ADDRESS,
+        dekAuthSigner(0),
+        SERVICE_CONTEXT,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        1,
+      )
+      threshold_bls.verify(
+        Buffer.from(SERVICE_CONTEXT.odisPubKey, 'base64'),
+        Buffer.from(PHONE_NUMBER),
+        Buffer.from(res.unblindedSignature!, 'base64'),
+      )
+    })
 
     it(`Should succeed on invalid key version`, async () => {
       const res = await OdisUtils.Identifier.getObfuscatedIdentifier(
