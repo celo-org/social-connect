@@ -48,9 +48,9 @@ class ASv2 {
     this.serviceContext = OdisUtils.Query.getServiceContext(OdisContextName.CELO_SEPOLIA)
     this.authSigner = {
       authenticationMethod: OdisUtils.Query.AuthenticationMethod.WALLET_KEY,
-      sign191: (args) => {
-        return this.walletClient.signMessage(args)
-      },
+      // Sign with the local account object: given only the address, viem asks the RPC node to
+      // sign, which public nodes refuse.
+      sign191: ({ message }) => this.walletClient.signMessage({ message, account: this.issuer }),
     }
   }
 
@@ -92,7 +92,7 @@ class ASv2 {
     const [_countsPerIssuer, accounts, _signers] = await readContract(this.publicClient, {
       abi: federatedAttestationsABI,
       functionName: 'lookupAttestations',
-      address: '0x',
+      address: FEDERATED_ATTESTATIONS_ADDRESS,
       args: [obfuscatedIdentifier as Hex, [this.issuer.address]],
     })
 

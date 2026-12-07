@@ -112,7 +112,7 @@ sequenceDiagram
 
 The [`@celo/identity`](https://www.npmjs.com/package/@celo/identity) package is an SDK that provides useful helper functions to handle querying ODIS and deriving the obfuscated identifier.
 
-> ❗️ Make sure you are using version `5.1.0` or later
+> ❗️ Make sure you are using version `6.0.0` or later
 
 Import the `OdisUtils` module into your project for all relevant functions
 ```typescript
@@ -136,7 +136,7 @@ The most important function is `getObfuscatedIdentifier`, which completes the en
 `blsBlindingClient` (optional) | BlsBlindingClient | the default blinding client used only works server-side, see [Runtime Environments](#runtime-environments) for alternatives
 `sessionID` (optional) | string |
 `keyVersion` (optional) | number |
-`endpoint` (optional) | |
+`abortController` (optional) | AbortController | aborts the ODIS request, for example after a timeout
 
 #### Returns:
 `Promise‹IdentifierHashDetails›`
@@ -190,16 +190,29 @@ const { remainingQuota } = await OdisUtils.Quota.getPnpQuotaStatus(
 You can increase the quota on your account by making a payment to the [`OdisPayments` contract](https://github.com/celo-org/celo-monorepo/blob/master/packages/protocol/contracts/identity/OdisPayments.sol). The cost per query is 0.001 cUSD.
 
 ```ts
+import { odisPaymentsABI, stableTokenABI } from "@celo/abis";
+import { parseEther } from "viem";
+
+// walletClient is a viem wallet client for the paying account, extended with publicActions.
+// The addresses are Celo Sepolia's.
 if (remainingQuota < 1) {
-  const stableTokenContract = await kit.contracts.getStableToken();
-  const odisPaymentsContract = await kit.contracts.getOdisPayments();
-  const ONE_CENT_CUSD_WEI = 10000000000000000
-  await stableTokenContract
-    .increaseAllowance(odisPaymentsContract.address, ONE_CENT_CUSD_WEI)
-    .sendAndWaitForReceipt();
-  const odisPayment = await odisPaymentsContract
-    .payInCUSD(this.issuer.address, ONE_CENT_CUSD_WEI)
-    .sendAndWaitForReceipt();
+  const CUSD_ADDRESS = "0xEF4d55D6dE8e8d73232827Cd1e9b2F2dBb45bC80";
+  const ODIS_PAYMENTS_ADDRESS = "0x96AfaE75F12A759c1dFB364ce93548c3Bd242D58";
+  const ONE_CENT_CUSD = parseEther("0.01");
+  const approval = await walletClient.writeContract({
+    address: CUSD_ADDRESS,
+    abi: stableTokenABI,
+    functionName: "increaseAllowance",
+    args: [ODIS_PAYMENTS_ADDRESS, ONE_CENT_CUSD],
+  });
+  await walletClient.waitForTransactionReceipt({ hash: approval });
+  const payment = await walletClient.writeContract({
+    address: ODIS_PAYMENTS_ADDRESS,
+    abi: odisPaymentsABI,
+    functionName: "payInCUSD",
+    args: [address, ONE_CENT_CUSD],
+  });
+  await walletClient.waitForTransactionReceipt({ hash: payment });
 }
 ```
 
@@ -207,12 +220,12 @@ if (remainingQuota < 1) {
 
 There are two authentication methods for your `AuthSigner` when interacting with ODIS:
 
-1. **`WalletKeySigner`**:  just needs to be capable of signing a eip191 message. Viem and Ethers both have a signMessage function that can be used  
+1. **`WalletKeySigner`**: signs the request with the account's wallet key. `sign191` gets the request body as `message` and returns its EIP-191 signature, as `signMessage` in viem does. With a viem wallet client, call `signMessage` without `account`, or with the client's account object: given the address alone, viem asks the RPC node to sign, which public nodes refuse.
 
     ```typescript
     const authSigner: AuthSigner = {
       authenticationMethod: OdisUtils.Query.AuthenticationMethod.WALLET_KEY,
-      sign191: ,
+      sign191: ({ message }) => walletClient.signMessage({ message }),
     };
     ```
 
@@ -221,12 +234,20 @@ There are two authentication methods for your `AuthSigner` when interacting with
     The DEK is a key pair specifically used for signing data. It must be [registered to your account](https://github.com/celo-org/celo-monorepo/blob/0aea63826f8c7e7d2f3fe0c32eb314471e2c2f33/packages/protocol/contracts/common/Accounts.sol#L244) before it is used.
 
     ```ts
-    accountsContract.setAccountDataEncryptionKey(DEK_PUBLIC_KEY).send({from: issuerAddress})
+    import { accountsABI } from "@celo/abis";
+
+    // the Accounts contract on Celo Sepolia
+    await walletClient.writeContract({
+      address: "0x44957232699ca060B607E77083bDACD350d6b6d1",
+      abi: accountsABI,
+      functionName: "setAccountDataEncryptionKey",
+      args: [DEK_PUBLIC_KEY],
+    });
     ```
 
     Any key pair can be used as a DEK, but [this](https://github.com/celo-org/developer-tooling/tree/master/packages/sdk/cryptographic-utils/src/dataEncryptionKey.ts#L36-L54) or [this](https://github.com/celo-org/developer-tooling/tree/master/packages/sdk/cryptographic-utils/src/account.ts#L444-L463) function in [`@celo/cryptographic-utils`](https://www.npmjs.com/package/@celo/cryptographic-utils) can be used to generate the DEK. Or, using a private key, you can get the compressed public key using [ethers Signing Key](https://docs.ethers.org/v5/api/utils/signing-key/).
 
-    The `EncryptionKeySigner` authentication method is preferred, since it doesn't require the user to access the wallet key that manages their funds. Also, when using the DEK for authentication, ODIS will also use the DEK as the blinding factor, so that ODIS identifies repeat queries and doesn’t charge additional quota. The tradeoff is that the extra computation when using the DEK can add a tiny bit of latency.
+    The `EncryptionKeySigner` authentication method is preferred, since it doesn't require the user to access the wallet key that manages their funds. Also, when using the DEK for authentication, the SDK uses the DEK as the blinding factor, so a repeated query reaches ODIS as the same blinded query and isn’t charged again. The tradeoff is that the extra computation when using the DEK can add a tiny bit of latency.
 
     ```typescript
     const authSigner: AuthSigner = {
@@ -252,22 +273,23 @@ The [Rust threshold BLS library](https://github.com/celo-org/celo-threshold-bls-
 The default blinding client used in the SDK runs in Node, so the function can be called directly
 
 ```typescript
-const { obfuscatedIdentifier } = await OdisUtils.Identifier.getPhoneNumberIdentifier(
+const { obfuscatedIdentifier } = await OdisUtils.Identifier.getObfuscatedIdentifier(
   phoneNumber,
+  OdisUtils.Identifier.IdentifierPrefix.PHONE_NUMBER,
   issuerAddress,
   authSigner,
-  OdisUtils.Query.getServiceContext(network)
+  serviceContext
 )
 ```
 
 #### React Native
 
-You will need to add the [`react-native-blind-threshold-bls`](https://github.com/valora-inc/react-native-blind-threshold-bls) package to your project, and use the [`ReactNativeBlsBlindingClient`](examples/blinding/reactNativeBlindingClient.ts)
+You will need to add the [`react-native-blind-threshold-bls`](https://github.com/valora-inc/react-native-blind-threshold-bls) package to your project, and a `BlsBlindingClient` that uses it.
 
 ```typescript
 import { ReactNativeBlsBlindingClient } from './blinding/reactNativeBlindingClient'
 
-const { obfuscatedIdentifier } = await OdisUtils.PhoneNumberIdentifier.getObfuscatedIdentifier(
+const { obfuscatedIdentifier } = await OdisUtils.Identifier.getObfuscatedIdentifier(
   phoneNumber,
   OdisUtils.Identifier.IdentifierPrefix.PHONE_NUMBER,
   issuerAddress,

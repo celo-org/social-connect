@@ -50,37 +50,43 @@ The following steps use the  [Viem](https://viem.sh) to quickly set you up to pl
 2. Set up your issuer (read "Authentication" section in [privacy.md](docs/privacy.md#authentication)), which is the account registering attestations. When a user requests for the issuer to register an attestation, the issuer should [verify](docs/protocol.md#verification) somehow that the user owns their identifier (ex. SMS verification for phone number identifiers).
 
     ```ts
-    import { createClient } from "viem";
-    import { celoSepolia } from "viem/chains"
-    import { privateKeyToAccount } from 'viem/accounts'
-    // the issuer is the account that is registering the attestation
-    let ISSUER_PRIVATE_KEY;
+    import { createWalletClient, http, publicActions, type Address, type Hex } from "viem";
+    import { celoSepolia } from "viem/chains";
+    import { privateKeyToAccount } from "viem/accounts";
 
-    // create celo sepolia viem client with the issuer private key
-    const viemClient = createClient({
-      account: privateKeyToAccount(ISSUER_PRIVATE_KEY)
+    // the issuer is the account that is registering the attestation
+    const ISSUER_PRIVATE_KEY: Hex = "0x...";
+
+    // Celo Sepolia client that signs with the issuer's key and also reads contracts
+    const viemClient = createWalletClient({
+      account: privateKeyToAccount(ISSUER_PRIVATE_KEY),
       transport: http(),
-      chain: celoSepolia
-    });
+      chain: celoSepolia,
+    }).extend(publicActions);
+    const issuerAddress = viemClient.account.address;
 
     // information provided by user, issuer should confirm they do own the identifier
     const userPlaintextIdentifier = "+12345678910";
-    const userAccountAddress = "0x000000000000000000000000000000000000user";
+    const userAccountAddress: Address = "0x...";
 
-    // time at which issuer verified the user owns their identifier
-    const attestationVerifiedTime = Date.now();
+    // time at which issuer verified the user owns their identifier, in seconds
+    const attestationVerifiedTime = BigInt(Math.floor(Date.now() / 1000));
     ```
 
 3. Check and top up [quota for querying ODIS](docs/privacy.md#rate-limit) if necessary.
 
     ```ts
+    import { odisPaymentsABI, stableTokenABI } from "@celo/abis";
     import { OdisUtils } from "@celo/identity";
-    import { AuthSigner } from "@celo/identity/lib/odis/query";
+    import { AuthSigner, OdisContextName } from "@celo/identity/lib/odis/query";
+    import { parseEther } from "viem";
 
     // authSigner provides information needed to authenticate with ODIS
     const authSigner: AuthSigner = {
         authenticationMethod: OdisUtils.Query.AuthenticationMethod.WALLET_KEY,
-        sign191: ({message, account}) => viemClient.signMessage({message, account}),
+        // Signs with the client's own account. Passing the address as `account` here would make
+        // viem ask the RPC node to sign, which public nodes refuse.
+        sign191: ({ message }) => viemClient.signMessage({ message }),
     };
     // serviceContext provides the ODIS endpoint and public key
     const serviceContext = OdisUtils.Query.getServiceContext(
@@ -96,15 +102,24 @@ The following steps use the  [Viem](https://viem.sh) to quickly set you up to pl
 
     // if needed, approve and then send payment to OdisPayments to get quota for ODIS
     if (remainingQuota < 1) {
-        const stableTokenContract = await kit.contracts.getStableToken();
-        const odisPaymentsContract = await kit.contracts.getOdisPayments();
-        const ONE_CENT_CUSD_WEI = 10000000000000000;
-        await stableTokenContract
-            .increaseAllowance(odisPaymentsContract.address, ONE_CENT_CUSD_WEI)
-            .sendAndWaitForReceipt();
-        const odisPayment = await odisPaymentsContract
-            .payInCUSD(issuerAddress, ONE_CENT_CUSD_WEI)
-            .sendAndWaitForReceipt();
+        // Celo Sepolia addresses
+        const CUSD_ADDRESS = "0xEF4d55D6dE8e8d73232827Cd1e9b2F2dBb45bC80";
+        const ODIS_PAYMENTS_ADDRESS = "0x96AfaE75F12A759c1dFB364ce93548c3Bd242D58";
+        const ONE_CENT_CUSD = parseEther("0.01");
+        const approval = await viemClient.writeContract({
+            address: CUSD_ADDRESS,
+            abi: stableTokenABI,
+            functionName: "increaseAllowance",
+            args: [ODIS_PAYMENTS_ADDRESS, ONE_CENT_CUSD],
+        });
+        await viemClient.waitForTransactionReceipt({ hash: approval });
+        const payment = await viemClient.writeContract({
+            address: ODIS_PAYMENTS_ADDRESS,
+            abi: odisPaymentsABI,
+            functionName: "payInCUSD",
+            args: [issuerAddress, ONE_CENT_CUSD],
+        });
+        await viemClient.waitForTransactionReceipt({ hash: payment });
     }
     ```
 
@@ -125,28 +140,31 @@ The following steps use the  [Viem](https://viem.sh) to quickly set you up to pl
 5. Register an attestation mapping between the obfuscated identifier and an account address in the `FederatedAttestations` contract. This attestation is associated under the issuer. See [docs](docs/protocol.md#registration) for more info.
 
     ```typescript
-    const federatedAttestationsContract =
-        await kit.contracts.getFederatedAttestations();
+    import { federatedAttestationsABI } from "@celo/abis";
+
+    // Celo Sepolia, see docs/protocol.md for mainnet
+    const FEDERATED_ATTESTATIONS_ADDRESS = "0xb0Fe4466f288A3BbE5C2736B081B2021080DF703";
 
     // upload identifier <-> address mapping to onchain registry
-    await federatedAttestationsContract
-        .registerAttestationAsIssuer(
-            obfuscatedIdentifier,
-            userAccountAddress,
-            attestationVerifiedTime
-        )
-        .send();
+    await viemClient.writeContract({
+        address: FEDERATED_ATTESTATIONS_ADDRESS,
+        abi: federatedAttestationsABI,
+        functionName: "registerAttestationAsIssuer",
+        args: [obfuscatedIdentifier as Hex, userAccountAddress, attestationVerifiedTime],
+    });
     ```
 
 6. Look up the account addresses owned by an identifier, as attested by the issuers that you trust (in this example only your own issuer), by querying the `FederatedAttestations` contract. See [docs](docs/protocol.md#lookups) for more info.
 
     ```ts
-    const attestations = await federatedAttestationsContract.lookupAttestations(
-        obfuscatedIdentifier,
-        [issuerAddress]
-    );
+    const [countsPerIssuer, accounts] = await viemClient.readContract({
+        address: FEDERATED_ATTESTATIONS_ADDRESS,
+        abi: federatedAttestationsABI,
+        functionName: "lookupAttestations",
+        args: [obfuscatedIdentifier as Hex, [issuerAddress]],
+    });
 
-    console.log(attestations.accounts);
+    console.log(accounts);
     ```
 
 ## 🚀 Examples
@@ -196,8 +214,8 @@ import { OdisUtils } from "@celo/identity";
 
 // Numeric user ID — fetch this from the Twitter/X API during your verification flow
 const twitterUserId = "1234567890";
-const userAccountAddress = "0x000000000000000000000000000000000000user";
-const attestationVerifiedTime = Date.now();
+const userAccountAddress: Address = "0x...";
+const attestationVerifiedTime = BigInt(Math.floor(Date.now() / 1000));
 
 // Step 1: derive the obfuscated identifier via ODIS
 const { obfuscatedIdentifier } =
@@ -210,13 +228,12 @@ const { obfuscatedIdentifier } =
   );
 
 // Step 2: register on-chain
-await federatedAttestationsContract
-  .registerAttestationAsIssuer(
-    obfuscatedIdentifier,
-    userAccountAddress,
-    attestationVerifiedTime
-  )
-  .send();
+await viemClient.writeContract({
+  address: FEDERATED_ATTESTATIONS_ADDRESS,
+  abi: federatedAttestationsABI,
+  functionName: "registerAttestationAsIssuer",
+  args: [obfuscatedIdentifier as Hex, userAccountAddress, attestationVerifiedTime],
+});
 ```
 
 ### Full example: look up an address by Twitter user ID
@@ -231,13 +248,16 @@ const { obfuscatedIdentifier } =
     serviceContext
   );
 
-const attestations = await federatedAttestationsContract.lookupAttestations(
-  obfuscatedIdentifier,
-  [issuerAddress]  // only trust attestations from issuers you control or whitelist
-);
+const [countsPerIssuer, accounts] = await viemClient.readContract({
+  address: FEDERATED_ATTESTATIONS_ADDRESS,
+  abi: federatedAttestationsABI,
+  functionName: "lookupAttestations",
+  // only trust attestations from issuers you control or whitelist
+  args: [obfuscatedIdentifier as Hex, [issuerAddress]],
+});
 
-// attestations.accounts[0] is the on-chain address linked to this Twitter user ID
-console.log(attestations.accounts);
+// accounts[0] is the on-chain address linked to this Twitter user ID
+console.log(accounts);
 ```
 
 > **Note:** `IdentifierPrefix.TWITTER` resolves to the string `"twit"`. The obfuscated identifier is derived as `sha3(sha3("twit://{twitterUserId}")__{pepper})`. See [`packages/identity/src/odis/identifier-hash.ts`](packages/identity/src/odis/identifier-hash.ts) for all supported prefixes.
@@ -272,7 +292,7 @@ For Twitter/X, use the **numeric user ID** (e.g. `"1234567890"`), not the displa
 <details>
   <summary>What is an "obfuscatedIdentifier"?</summary>
 
-Identifier that is used on-chain, to which the account address is mapped and used by dApps to lookup. It preserve the privacy of the user by not revealing the underlying `plainTextIdentifier`. Used for on-chain attestations, obtained by hashing the plaintext identifier, identifier prefix, and pepper using this schema: `sha3(sha3({prefix}://{plaintextIdentifier})__{pepper})`.
+Identifier that is used on-chain, to which the account address is mapped and used by dApps to lookup. It preserve the privacy of the user by not revealing the underlying `plainTextIdentifier`. Used for on-chain attestations, obtained by hashing the plaintext identifier, identifier prefix, and pepper using this schema: `sha3(sha3({prefix}://{plaintextIdentifier})__{pepper})`. Phone numbers skip the inner hash: `sha3(tel://{phoneNumber}__{pepper})`.
 
 </details>
 
@@ -284,7 +304,7 @@ Identifier Prefix is used to differentiate users having same plainTextIdentifier
 For example:- Consider Alice having same username on both Twitter and Github, `alicecodes`.
 
 How do we differentiate between Alice verified using Twitter and Github? <br>
-This where `prefix` comes into play, the `plainTextIdentifier alicecodes` can be represented as `twitter://alicecodes` and `github://alicecodes` this helps differentiate whether Alice was verified using Twitter or Github.
+This where `prefix` comes into play, the `plainTextIdentifier alicecodes` can be represented as `twit://alicecodes` and `github://alicecodes` this helps differentiate whether Alice was verified using Twitter or Github.
 
 Moreover, it also helps in composability if dApps follow a standard and use prefix then the corresponding `obsfuscatedIdentifier` will be the same thus making it easier for dApps to lookup identifier verified by other issuers.
 
