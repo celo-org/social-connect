@@ -14,6 +14,7 @@ on:
     branches:
       - main
       - prerelease/*
+      - release/*
 
 concurrency:
   group: social-connect-${{ github.ref }}
@@ -150,15 +151,16 @@ jobs:
       - name: Find ChangeSet in PR
         uses: peter-evans/find-comment@v4
         id: fc
-       # Skip if author is github-bot from celo-org or only md files changed
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.type != 'Bot' && steps.changes.outputs.others == 'true'
+       # Skip if author is github-bot from celo-org or only md files changed. The release/*
+       # branches publish no npm packages, so their PRs need no changeset.
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.type != 'Bot' && steps.changes.outputs.others == 'true' && !startsWith(github.base_ref, 'release/')
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body-includes: Changeset detected
           comment-author: changeset-bot[bot]
       - name: Fail if Changeset commit not found
-        # Skip if author is github-bot from celo-org or only md files changed
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.type != 'Bot' && steps.changes.outputs.others == 'true'
+        # Skip if author is github-bot from celo-org or only md files changed, and on release/*
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.type != 'Bot' && steps.changes.outputs.others == 'true' && !startsWith(github.base_ref, 'release/')
         run: |
           if ${{ steps.fc.outputs.comment-id == 0 }}; then
             echo "Error: No Changeset Found. You create an empty changeset with 'yarn cs add --empty'" && exit 1
