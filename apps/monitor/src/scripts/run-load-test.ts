@@ -75,7 +75,6 @@ void yargs
 
       let blockchainProvider: ChainInfo
       switch (contextName) {
-        case 'staging':
         case 'celo-sepolia':
           blockchainProvider = {
             rpcURL: 'https://forno.celo-sepolia.celo-testnet.org',

@@ -50,12 +50,6 @@ export interface ServiceContext {
   odisPubKey: string
 }
 
-export const ODIS_STAGING_CONTEXT: ServiceContext = {
-  odisUrl: 'https://odis-combiner-staging.integration-tests.celo-networks-dev.org',
-  odisPubKey:
-    '7FsWGsFnmVvRfMDpzz95Np76wf/1sPaK0Og9yiB+P8QbjiC8FV67NBans9hzZEkBaQMhiapzgMR6CkZIZPvgwQboAxl65JWRZecGe5V3XO4sdKeNemdAZ2TzQuWkuZoA',
-}
-
 export const ODIS_CELO_SEPOLIA_CONTEXT: ServiceContext = {
   odisUrl: 'https://odis-combiner.celo-sepolia.celo-testnet.org',
   odisPubKey:
@@ -69,23 +63,22 @@ export const ODIS_MAINNET_CONTEXT: ServiceContext = {
 }
 
 export enum OdisContextName {
-  STAGING = 'staging',
   MAINNET = 'mainnet',
   CELO_SEPOLIA = 'celo-sepolia',
 }
 
-export function getServiceContext(
-  contextName: OdisContextName = OdisContextName.MAINNET,
-): ServiceContext {
+// Throws on a name it does not know rather than falling back to mainnet: a JavaScript caller that
+// still passes a removed name, such as OdisContextName.ALFAJORES, passes undefined.
+export function getServiceContext(contextName: OdisContextName): ServiceContext {
   switch (contextName) {
     case OdisContextName.CELO_SEPOLIA:
       return ODIS_CELO_SEPOLIA_CONTEXT
-    case OdisContextName.STAGING:
-      return ODIS_STAGING_CONTEXT
     case OdisContextName.MAINNET:
       return ODIS_MAINNET_CONTEXT
     default:
-      return ODIS_MAINNET_CONTEXT
+      throw new Error(
+        `Unknown ODIS context name ${String(contextName)}, expected one of: ${Object.values(OdisContextName).join(', ')}`,
+      )
   }
 }
 
