@@ -5,7 +5,6 @@ import {
   OdisContextName,
   ODIS_CELO_SEPOLIA_CONTEXT,
   ODIS_MAINNET_CONTEXT,
-  ODIS_STAGING_CONTEXT,
   signWithRawKey,
 } from './query'
 
@@ -74,10 +73,18 @@ describe(signWithRawKey, () => {
 })
 
 describe('getServiceContext', () => {
-  it('answers the context of each name, and the mainnet context without a name', () => {
+  it('answers the context of each name', () => {
     expect(getServiceContext(OdisContextName.CELO_SEPOLIA)).toBe(ODIS_CELO_SEPOLIA_CONTEXT)
     expect(getServiceContext(OdisContextName.MAINNET)).toBe(ODIS_MAINNET_CONTEXT)
-    expect(getServiceContext(OdisContextName.STAGING)).toBe(ODIS_STAGING_CONTEXT)
-    expect(getServiceContext()).toBe(ODIS_MAINNET_CONTEXT)
+  })
+
+  it('throws on a missing or removed name instead of answering mainnet', () => {
+    // What JavaScript callers pass for OdisContextName.ALFAJORES and OdisContextName.STAGING.
+    expect(() => getServiceContext(undefined as unknown as OdisContextName)).toThrow(
+      new Error('Unknown ODIS context name undefined, expected one of: mainnet, celo-sepolia'),
+    )
+    expect(() => getServiceContext('staging' as OdisContextName)).toThrow(
+      new Error('Unknown ODIS context name staging, expected one of: mainnet, celo-sepolia'),
+    )
   })
 })
