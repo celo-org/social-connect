@@ -5,7 +5,11 @@
 // releases instead of this repository's workspace packages, and would ignore the root yarn.lock.
 // Bundling compiles the workspace code and the dependency versions resolved by yarn.lock into a
 // single file. Only packages that cannot be bundled are installed by Cloud Build.
-import { build } from 'esbuild'
+//
+// esbuild-wasm is esbuild compiled to WebAssembly: one package, where esbuild has a binary package
+// per platform. `yarn info --manifest` in the licence check downloads every platform's binary
+// (about 100 MB) on each CI run; the WebAssembly build costs about 2 s more per bundle instead.
+import { build } from 'esbuild-wasm'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
