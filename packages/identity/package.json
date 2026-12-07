@@ -30,7 +30,6 @@
     "@celo/base": "^7.0.0",
     "@celo/utils": "^8.0.3",
     "@types/debug": "^4.1.10",
-    "bignumber.js": "^9.1.2",
     "blind-threshold-bls": "npm:@celo/blind-threshold-bls@1.0.0-beta",
     "cross-fetch": "3.2.0",
     "debug": "^4.1.1",

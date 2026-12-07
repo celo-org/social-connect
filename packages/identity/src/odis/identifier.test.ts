@@ -145,6 +145,54 @@ describe(getObfuscatedIdentifier, () => {
       ),
     ).rejects.toThrow(ErrorMessages.ODIS_AUTH_ERROR)
   })
+
+  describe('for a phone number', () => {
+    const mockE164Number = '+14155550000'
+    const expectedPhoneHash = '0xf3ddadd1f488cdd42b9fa10354fdcae67c303ce182e71b30855733b50dce8301'
+
+    it('blinds the number without its prefix and answers its pepper and hash', async () => {
+      fetchMock.mock(endpoint, {
+        success: true,
+        signature: '0Uj+qoAu7ASMVvm6hvcUGx2eO/cmNdyEgGn0mSoZH8/dujrC1++SZ1N6IP6v2I8A',
+        performedQueryCount: 5,
+        totalQuota: 10,
+        version: '',
+      })
+
+      // The mocked client blinds a message to itself, so this is what ODIS is asked to sign.
+      const blsBlindingClient = new WasmBlsBlindingClient(serviceContext.odisPubKey)
+      await expect(
+        getBlindedIdentifier(mockE164Number, IdentifierPrefix.PHONE_NUMBER, blsBlindingClient),
+      ).resolves.toBe(Buffer.from(mockE164Number).toString('base64'))
+
+      await expect(
+        getObfuscatedIdentifier(
+          mockE164Number,
+          IdentifierPrefix.PHONE_NUMBER,
+          mockAccount,
+          authSigner,
+          serviceContext,
+        ),
+      ).resolves.toMatchObject({
+        plaintextIdentifier: mockE164Number,
+        pepper: expectedPepper,
+        obfuscatedIdentifier: expectedPhoneHash,
+      })
+    })
+
+    it('refuses a number not in E.164 format before querying ODIS, without repeating it', async () => {
+      await expect(
+        getObfuscatedIdentifier(
+          '4155550000',
+          IdentifierPrefix.PHONE_NUMBER,
+          mockAccount,
+          authSigner,
+          serviceContext,
+        ),
+      ).rejects.toThrow(new Error('Invalid phone number, expected E.164 format'))
+      expect(fetchMock.called()).toBe(false)
+    })
+  })
 })
 
 describe(getPepperFromThresholdSignature, () => {

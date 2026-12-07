@@ -82,10 +82,6 @@ export function getServiceContext(contextName: OdisContextName): ServiceContext 
   }
 }
 
-export function signWithDEK(msg: string, signer: EncryptionKeySigner) {
-  return signWithRawKey(msg, signer.rawKey)
-}
-
 export async function getOdisPnpRequestAuth(
   body: OdisRequest,
   signer: AuthSigner,
@@ -93,7 +89,7 @@ export async function getOdisPnpRequestAuth(
   // Sign payload using provided account and authentication method.
   const bodyString = JSON.stringify(body)
   if (signer.authenticationMethod === AuthenticationMethod.ENCRYPTION_KEY) {
-    return signWithDEK(bodyString, signer as EncryptionKeySigner)
+    return signWithRawKey(bodyString, signer.rawKey)
   }
   if (signer.authenticationMethod === AuthenticationMethod.WALLET_KEY) {
     if (!isAddress(body.account)) {

@@ -442,7 +442,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
       ).rejects.toThrow(ErrorMessages.ODIS_INPUT_ERROR)
     })
 
-    it(`Should reject to throw ${ErrorMessages.ODIS_INPUT_ERROR} on invalid phone number`, async () => {
+    it('Should reject an invalid phone number before querying ODIS', async () => {
       await expect(
         OdisUtils.Identifier.getObfuscatedIdentifier(
           '12345',
@@ -456,7 +456,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
           undefined,
           1,
         ),
-      ).rejects.toThrow('Invalid phone number: 12345')
+      ).rejects.toThrow(new Error('Invalid phone number, expected E.164 format'))
     })
 
     it(`Should reject to throw ${ErrorMessages.ODIS_AUTH_ERROR} with invalid WALLET_KEY auth`, async () => {
