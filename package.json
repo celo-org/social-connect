@@ -18,7 +18,7 @@
     "build": "yarn workspaces foreach --all -pitv run build",
     "build:fast": "yarn workspaces foreach -pitv --since run build",
     "clean": "yarn workspaces foreach --all -piv run clean",
-    "check-licenses": "yarn licenses list --prod | grep '\\(─ GPL\\|─ (GPL-[1-9]\\.[0-9]\\+ OR GPL-[1-9]\\.[0-9]\\+)\\)' && echo 'Found GPL license(s). Use 'yarn licenses list --prod' to look up the offending package' || echo 'No GPL licenses found'",
+    "check-licenses": "node scripts/check-licenses.js",
     "test:watch": "node node_modules/jest/bin/jest.js --watch",
     "cs": "yarn changeset",
     "bump": "yarn changeset version",

@@ -1,5 +1,5 @@
 ---
-name: Build ODIS loadtest image
+name: Load test image
 
 on:
   push:
@@ -20,9 +20,9 @@ on:
   workflow_dispatch:
 
 jobs:
-  odis-loadtest-build-dev:
+  dev:
     uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.1
-    name: Build us-west1-docker.pkg.dev/devopsre/dev-images/odis-loadtest
+    name: Load test image (dev)
     if: |
       github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
     permissions:
@@ -41,9 +41,9 @@ jobs:
       file: dockerfiles/Dockerfile-loadtest
       trivy-enabled: false
 
-  odis-loadtest-build:
+  main:
     uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.1
-    name: Build us-west1-docker.pkg.dev/devopsre/social-connect/odis-loadtest
+    name: Load test image (main)
     if: |
       github.ref == 'refs/heads/main'
     permissions:
@@ -62,9 +62,9 @@ jobs:
       file: dockerfiles/Dockerfile-loadtest
       trivy-enabled: false
 
-  odis-loadtest-tag:
+  tag:
     uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.1
-    name: Build us-west1-docker.pkg.dev/devopsre/social-connect/odis-loadtest tag
+    name: Load test image (tag)
     if: |
       startsWith(github.ref, 'refs/tags/odis-loadtest-')
     permissions:

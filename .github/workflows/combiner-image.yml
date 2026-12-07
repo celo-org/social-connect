@@ -1,35 +1,35 @@
 ---
-name: Build ODIS Rust signer image
+name: Combiner image
 
-# Builds only when an input of dockerfiles/Dockerfile-signer-rs changes.
+# Builds only when an input of dockerfiles/Dockerfile-combiner-rs changes.
 #
-# A release is a git tag named odis-rs-signer-<version>. The prefix must not
-# start with odis-signer-, which the TS signer's release tags use.
+# A release is a git tag named odis-rs-combiner-<version>. The prefix must not
+# start with odis-combiner-, which the TS combiner's release tags use.
 on:
   push:
     paths:
-      - 'dockerfiles/Dockerfile-signer-rs'
+      - 'dockerfiles/Dockerfile-combiner-rs'
       - 'rust/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
-      - '.github/workflows/odis-signer-rs-container.yml'
+      - '.github/workflows/combiner-image.yml'
     branches:
       - main
     tags:
-      - 'odis-rs-signer-*'
+      - 'odis-rs-combiner-*'
   pull_request:
     paths:
-      - 'dockerfiles/Dockerfile-signer-rs'
+      - 'dockerfiles/Dockerfile-combiner-rs'
       - 'rust/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
-      - '.github/workflows/odis-signer-rs-container.yml'
+      - '.github/workflows/combiner-image.yml'
   workflow_dispatch:
 
 jobs:
-  odis-signer-rs-build-dev:
+  dev:
     uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.1
-    name: Build Rust signer image (dev-images/odis-signer)
+    name: Combiner image (dev)
     if: |
       github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
     permissions:
@@ -42,16 +42,16 @@ jobs:
     with:
       workload-id-provider: projects/1094498259535/locations/global/workloadIdentityPools/gh-social-connect/providers/github-by-repos
       service-account: 'social-connect-dev@devopsre.iam.gserviceaccount.com'
-      artifact-registry: us-west1-docker.pkg.dev/devopsre/dev-images/odis-signer
+      artifact-registry: us-west1-docker.pkg.dev/devopsre/dev-images/odis-combiner
       tags: rs-${{ github.sha }}
       context: .
-      file: dockerfiles/Dockerfile-signer-rs
+      file: dockerfiles/Dockerfile-combiner-rs
       # TODO: turn the image scan on. It is off in every image workflow in this repo.
       trivy-enabled: false
 
-  odis-signer-rs-build:
+  main:
     uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.1
-    name: Build Rust signer image (social-connect/odis-signer)
+    name: Combiner image (main)
     if: |
       github.ref == 'refs/heads/main'
     permissions:
@@ -64,18 +64,18 @@ jobs:
     with:
       workload-id-provider: projects/1094498259535/locations/global/workloadIdentityPools/gh-social-connect-main/providers/github-by-repos
       service-account: 'social-connect@devopsre.iam.gserviceaccount.com'
-      artifact-registry: us-west1-docker.pkg.dev/devopsre/social-connect/odis-signer
+      artifact-registry: us-west1-docker.pkg.dev/devopsre/social-connect/odis-combiner
       tags: rs-${{ github.sha }}
       context: .
-      file: dockerfiles/Dockerfile-signer-rs
+      file: dockerfiles/Dockerfile-combiner-rs
       # TODO: turn the image scan on. It is off in every image workflow in this repo.
       trivy-enabled: false
 
-  odis-signer-rs-tag:
+  tag:
     uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.1
-    name: Build Rust signer image (social-connect/odis-signer) tag
+    name: Combiner image (tag)
     if: |
-      startsWith(github.ref, 'refs/tags/odis-rs-signer-')
+      startsWith(github.ref, 'refs/tags/odis-rs-combiner-')
     permissions:
       actions: read
       contents: write
@@ -86,9 +86,9 @@ jobs:
     with:
       workload-id-provider: projects/1094498259535/locations/global/workloadIdentityPools/gh-social-connect-tag/providers/github-by-repos
       service-account: 'social-connect@devopsre.iam.gserviceaccount.com'
-      artifact-registry: us-west1-docker.pkg.dev/devopsre/social-connect/odis-signer
+      artifact-registry: us-west1-docker.pkg.dev/devopsre/social-connect/odis-combiner
       tags: ${{ github.ref_name }}
       context: .
-      file: dockerfiles/Dockerfile-signer-rs
+      file: dockerfiles/Dockerfile-combiner-rs
       # TODO: turn the image scan on. It is off in every image workflow in this repo.
       trivy-enabled: false
