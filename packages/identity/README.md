@@ -1,5 +1,7 @@
 # @celo/identity
 
-@celo/identity simplifies interacting with ODIS, Celo’s lightweight identity layer based on phone numbers.
+@celo/identity is the SDK for [SocialConnect](https://github.com/celo-org/social-connect). It obfuscates identifiers such as phone numbers through ODIS, Celo's Oblivious Decentralized Identifier Service, and checks an account's ODIS quota.
 
-You can find an example of how to use this package to do ODIS lookups [here](https://github.com/celo-org/emisianto/blob/main/pages/index.tsx).
+- [The SocialConnect README](https://github.com/celo-org/social-connect#readme): a quickstart that registers and looks up an attestation with viem.
+- [Using the SDK](https://github.com/celo-org/social-connect/blob/main/docs/privacy.md#using-the-sdk): parameters, authentication, quota and runtime environments.
+- [Example script](https://github.com/celo-org/social-connect/blob/main/docs/examples/viem.ts).

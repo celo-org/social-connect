@@ -2,10 +2,24 @@
 "@celo/identity": major
 ---
 
-Contract kit has been replaced with viem as dependency.
+`WalletKeySigner` takes a `sign191` function instead of a ContractKit instance, and `@celo/identity` no longer depends on `@celo/contractkit`. `sign191` gets the request body as `message` and the requesting address as `account`, and returns the body's EIP-191 signature by that account's key, as `signMessage` in viem does.
 
-from `lib/odis/query`; WalletKeySigner instead of a contractKit instance now takes a sign191 function
+Before:
 
-- This should use EIP191 to sign the message using the private key assosiated with the account
+```ts
+const authSigner: AuthSigner = {
+  authenticationMethod: OdisUtils.Query.AuthenticationMethod.WALLET_KEY,
+  contractKit: kit,
+}
+```
 
-Most places that were previously typed as string are now 0x-string typed
+After, with a viem wallet client for the requesting account:
+
+```ts
+const authSigner: AuthSigner = {
+  authenticationMethod: OdisUtils.Query.AuthenticationMethod.WALLET_KEY,
+  sign191: ({ message }) => walletClient.signMessage({ message }),
+}
+```
+
+Call `signMessage` without `account`, or with the client's account object, not with the `account` address that `sign191` gets: for a client with a local private key, viem then asks the RPC node to sign (`personal_sign`), which public nodes such as Forno refuse. A viem local account signs directly: `sign191: ({ message }) => account.signMessage({ message })`.

@@ -11,9 +11,8 @@ SocialConnect is an open-source protocol that maps off-chain personal identifier
 Yarn workspaces monorepo with packages and apps:
 
 **Packages** (`/packages`) - Published to NPM:
-- `@celo/identity` - SDK for SocialConnect: identifier obfuscation through ODIS, attestation
-  lookup and registration, the identifier prefixes and hashing, and the ODIS PNP request and
-  response types
+- `@celo/identity` - SDK for SocialConnect: identifier obfuscation through ODIS, ODIS quota,
+  the identifier prefixes and hashing, and the ODIS PNP request and response types
 
 **Apps** (`/apps`):
 - `monitor` - Firebase Cloud Functions for health checks and load testing
