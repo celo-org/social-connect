@@ -19,8 +19,54 @@
       "groupName": "eslint",
       "enabled": false,
       "matchPackageNames": ["/eslint/"]
+    },
+    {
+      "description": "The alloy crates share types, so a build needs them all on the same release.",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["/^alloy/"],
+      "groupName": "alloy"
+    },
+    {
+      "description": "metrics-exporter-prometheus records the metrics of one metrics release, so the two move together.",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["metrics", "metrics-exporter-prometheus"],
+      "groupName": "metrics"
+    },
+    {
+      "description": [
+        "threshold-bls is the signing code, so it stays on its reviewed revision until someone moves it by hand.",
+        "It takes a rand_core 0.6 RNG, so rand_core and rand_chacha move with it. Renovate names a git dependency by its URL, so the rule matches dependency names."
+      ],
+      "matchManagers": ["cargo"],
+      "matchDepNames": ["threshold-bls", "rand_core", "rand_chacha"],
+      "enabled": false
+    },
+    {
+      "description": [
+        "bincode 3.0.0 holds only a compile error, as the crate is unmaintained (RUSTSEC-2025-0141).",
+        "Leaving bincode 1 takes code changes: the key shares and public keys the services read are bincode 1 encodings."
+      ],
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["bincode"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     }
   ],
+  "lockFileMaintenance": {
+    "description": [
+      "Crates that only Cargo.lock names get no update of their own, so refresh the whole lock file once a month.",
+      "A refresh has no release timestamp, so a minimumReleaseAge would keep its stability check pending forever: Renovate lifts that only for a lock file without git sources, and threshold-bls is one. Cargo checks the age instead, see the cargo config."
+    ],
+    "enabled": true,
+    "commitMessageAction": "refresh lock files",
+    "minimumReleaseAge": null,
+    "schedule": ["* * 1 * *"]
+  },
+  "cargo": {
+    "description": "Renovate passes 7 days to cargo as CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE, which Rust 1.100.0 and later enforce, so cargo refuses younger crates, transitive ones included. A crate PR whose own release is younger passes its smaller minimumReleaseAge instead.",
+    "minimumReleaseAgePackageManagerSync": true,
+    "minimumReleaseAgePackageManager": "7 days"
+  },
   "commitMessagePrefix": "deps:",
   "commitMessageAction": "update",
   "prConcurrentLimit": 8,
