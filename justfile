@@ -1,4 +1,4 @@
-default: check fmt-check clippy check-tls check-combiner-deps test
+default: check fmt-check clippy check-tls check-combiner-deps check-rust-version test
 
 check:
     cargo check --workspace
@@ -29,6 +29,25 @@ check-combiner-deps:
     set -eu
     tree=$(cargo tree --locked -p odis-combiner -e normal,build --prefix none)
     printf '%s\n' "$tree" | awk '$1 ~ /^(odis-signer|sqlx|google-cloud-secretmanager-v1)$/ { print "odis-combiner links " $1 " outside its tests"; found = 1 } END { exit found }'
+
+# Fails if a Rust Dockerfile builds with another Rust version than rust-toolchain.toml names.
+check-rust-version:
+    #!/usr/bin/env sh
+    set -eu
+    toolchain=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
+    if [ -z "$toolchain" ]; then
+        echo "rust-toolchain.toml names no channel"
+        exit 1
+    fi
+    status=0
+    for file in dockerfiles/Dockerfile-*-rs; do
+        image=$(sed -n 's/^FROM rust:\([^-@ ]*\).*/\1/p' "$file")
+        if [ "$image" != "$toolchain" ]; then
+            echo "$file builds with Rust ${image:-(none)}, rust-toolchain.toml names $toolchain"
+            status=1
+        fi
+    done
+    exit $status
 
 build:
     cargo build --workspace

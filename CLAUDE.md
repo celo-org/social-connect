@@ -168,15 +168,16 @@ just build          # debug build
 just build-release  # release build (LTO + strip)
 just run-e2e-signer # start local signer with mock keys against Celo Sepolia
 just test-e2e       # run the PNP suite in `e2e/` against the local signer
+just check-rust-version # fail if a Rust Dockerfile builds with another Rust version than rust-toolchain.toml
 ```
 
-The default `just` target runs: check, fmt-check, clippy, check-tls, check-combiner-deps, test.
+The default `just` target runs: check, fmt-check, clippy, check-tls, check-combiner-deps, check-rust-version, test.
 
 ### Docker
 
-`dockerfiles/Dockerfile-signer-rs` — multi-stage build (`rust:1.100.0-trixie` → `debian:trixie-slim`), runs as `nobody`.
+`dockerfiles/Dockerfile-signer-rs` — multi-stage build (`rust:<version>-trixie` → `debian:trixie-slim`), runs as `nobody`.
 
-Both base images are pinned by digest. The build stage does not read `rust-toolchain.toml`, so the Rust version is set in two places: bump `rust-toolchain.toml` and the `rust:` tag and digest in the Dockerfile together. Keep both stages on the same Debian release, because a binary built on a newer release needs a newer glibc than an older runtime image has. Get a digest with `docker buildx imagetools inspect <image>:<tag>`.
+Both base images are pinned by digest. CI installs the toolchain that `rust-toolchain.toml` names, but the build stage does not read that file, so the Rust version is set in three places: `rust-toolchain.toml` and the `rust:` tag and digest in both Rust Dockerfiles. Renovate moves all three in one PR, and `just check-rust-version` fails when they differ. Bump all three together by hand. Keep both stages on the same Debian release, because a binary built on a newer release needs a newer glibc than an older runtime image has. Get a digest with `docker buildx imagetools inspect <image>:<tag>`.
 
 ### Parity with the TS signer
 
@@ -270,7 +271,7 @@ just test-e2e-combiner <url> <version>           # TS end-to-end suite against t
 
 ### Docker
 
-`dockerfiles/Dockerfile-combiner-rs` is built like the signer's image: multi-stage (`rust:1.100.0-trixie` → `debian:trixie-slim`), both base images pinned by digest, runs as `nobody`. The signer's rules for bumping the Rust version apply to it as well.
+`dockerfiles/Dockerfile-combiner-rs` is built like the signer's image: multi-stage (`rust:<version>-trixie` → `debian:trixie-slim`), both base images pinned by digest, runs as `nobody`. The signer's rules for bumping the Rust version apply to it as well.
 
 ### Parity with the TS combiner
 

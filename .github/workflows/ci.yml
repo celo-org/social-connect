@@ -150,9 +150,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: dtolnay/rust-toolchain@1.100.0
-        with:
-          components: rustfmt, clippy
+      # Installs the toolchain and components that rust-toolchain.toml names.
+      - run: rustup toolchain install
 
       - uses: extractions/setup-just@v4
 
@@ -173,6 +172,7 @@ jobs:
       - run: just clippy
       - run: just check-tls
       - run: just check-combiner-deps
+      - run: just check-rust-version
       # Docker is available on ubuntu-latest, so the Postgres/ETL and differential
       # testcontainers tests run for real. Require them so they can never silently skip.
       - run: just test
