@@ -34,7 +34,7 @@
 use std::time::Instant;
 
 use alloy::primitives::Address;
-use sqlx::{PgPool, Postgres, Transaction};
+use sqlx::{AssertSqlSafe, PgPool, Postgres, Transaction};
 
 use crate::errors::OdisError;
 
@@ -147,7 +147,8 @@ pub async fn run_legacy_migration(pool: &PgPool) -> Result<LegacyMigrationReport
         "waiting for a lock on the legacy tables; open TS signer transactions on them delay the \
          import"
     );
-    sqlx::query(&lock)
+    // The statement holds only the table-name constants above, never input.
+    sqlx::query(AssertSqlSafe(lock))
         .execute(&mut *tx)
         .await
         .map_err(db_err("lock legacy tables"))?;

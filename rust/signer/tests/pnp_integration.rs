@@ -716,7 +716,7 @@ async fn sqlite_sign_and_quota_full_stack() {
 
 /// Runs a statement on the signer's database from a second connection, to make
 /// its later queries fail.
-async fn break_database(db_path: &str, statement: &str) {
+async fn break_database(db_path: &str, statement: &'static str) {
     let pool = sqlx::SqlitePool::connect(&format!("sqlite:{db_path}"))
         .await
         .unwrap();

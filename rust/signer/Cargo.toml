@@ -20,7 +20,7 @@ moka = { workspace = true, features = ["future"] }
 odis-common = { path = "../common" }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
-sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite", "postgres", "tls-rustls"] }
+sqlx = { version = "0.9", features = ["runtime-tokio", "sqlite", "postgres", "tls-rustls"] }
 thiserror = { workspace = true }
 threshold-bls = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
