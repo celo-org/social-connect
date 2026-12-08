@@ -1,9 +1,6 @@
 name: CI
 run-name: CI for ${{ github.head_ref || github.ref_name }}
 
-# Dockerfile for the self-hosted runner:
-# https://github.com/celo-org/infrastructure/blob/master/terraform/root-modules/gcp/integration-tests-gke/files/github-arc/Dockerfile-monorepo
-
 on:
   push:
     branches:
@@ -22,9 +19,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# An explicit bash runs with -o pipefail, which the implicit default (bash -e) leaves out, so a
+# failing command inside a pipe fails its step.
 defaults:
   run:
-    shell: bash --login -eo pipefail {0}
+    shell: bash
 
 env:
   # Increment these to force cache rebuilding
@@ -34,70 +33,86 @@ env:
 
 jobs:
   js:
-    name: JS
-    runs-on: ['self-hosted', 'org', '8-cpu']
-    container:
-      image: us-west1-docker.pkg.dev/devopsre/actions-runner-controller/celo-monorepo:node22
-      options: --user root
+    name: JS (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      # Each Node version reports its own result.
+      fail-fast: false
+      matrix:
+        # The Node versions the published library supports.
+        node: [22, 24, 26]
+        # Checks whose answer does not depend on the Node version run once, on the version the
+        # monitor deploys with.
+        include:
+          - node: 24
+            all-checks: true
+    env:
+      # yarn.lock decides what install puts here; a version bump in a package.json does not.
+      NODE_CACHE_PATHS: |
+        ./.yarn/cache
+        node_modules
+        apps/**/node_modules
+        packages/**/node_modules
+        docs/examples/node_modules
     steps:
-      - name: Fix permissions for the workspace
-        run: git config --global --add safe.directory $GITHUB_WORKSPACE
-      - name: Restore .git cache
-        uses: actions/cache@v6
-        with:
-          path: .git
-          key: git-${{ github.ref }}
-          restore-keys: |
-            git-
       - uses: actions/checkout@v7
-      - name: Restore node cache
-        uses: actions/cache@v6
+      - uses: actions/setup-node@v7
         with:
-          # yarn.lock decides what install puts here; a version bump in a package.json does not.
-          path: |
-            ./.yarn/cache
-            node_modules
-            apps/**/node_modules
-            packages/**/node_modules
-            docs/examples/node_modules
+          node-version: ${{ matrix.node }}
+      - name: Restore node cache
+        id: node-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.NODE_CACHE_PATHS }}
           key: node-${{ runner.os }}-${{ runner.arch }}-${{ env.NODE_MODULE_CACHE_VERSION }}-${{ hashFiles('yarn.lock') }}
           restore-keys: |
             node-${{ runner.os }}-${{ runner.arch }}-${{ env.NODE_MODULE_CACHE_VERSION }}-
-      - name: "enable corepack"
-        run : corepack enable yarn
       - name: Install yarn dependencies
-      # Skips the resolution check. It passes in a local yarn install --immutable --check-resolutions,
-      # but has not been tried in Yarn's hardened mode (on for pull_request runs in a public
-      # repository), which also adds --refresh-lockfile, so the flag stays until it has.
+        # The runner's yarn is Yarn 1, which hands over to the release .yarnrc.yml names in
+        # yarnPath. That works on Node 26 too, which ships no corepack.
+        #
+        # Skips the resolution check. It passes in a local yarn install --immutable --check-resolutions,
+        # but has not been tried in Yarn's hardened mode (on for pull_request runs in a public
+        # repository), which also adds --refresh-lockfile, so the flag stays until it has.
         run: yarn install --no-check-resolutions
+      - name: Save node cache
+        # Install puts the same files here on every Node version, as no dependency builds at
+        # install, so one leg saves. Only main saves: an entry a PR saves is scoped to that PR, and
+        # at a few hundred MB each they fill the repo's 10 GB Actions cache.
+        if: ${{ matrix.all-checks && github.ref == 'refs/heads/main' && steps.node-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.NODE_CACHE_PATHS }}
+          key: ${{ steps.node-cache.outputs.cache-primary-key }}
       - name: Build packages
         id: build
         run: yarn build
       # The checks below each run once the build succeeded, even after another check failed,
-      # so a run reports every failure at once.
+      # so a run reports every failure at once. Only the identity tests run on every Node version.
       - name: Check that the monitor's load test starts
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.all-checks }}
         # ts-node type-checks every module the load test imports; --help stops before any request.
         run: yarn workspace @celo/phone-number-privacy-monitor run loadTest --help
       - name: Check licenses
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.all-checks }}
         run: yarn check-licenses
       - name: Check formatting
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.all-checks }}
         run: yarn run prettify:diff
       - name: Lint
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.all-checks }}
         run: yarn run lint
       - name: Run Identity Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: yarn --cwd=packages/identity test
       - name: Test the repository scripts
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.all-checks }}
         run: node --test scripts/check-licenses.test.js
+      # The two changeset steps below read this step's output, so they run in the same leg.
       - name: Filter paths
         id: changes
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.all-checks }}
         uses: dorny/paths-filter@v4
         with:
           list-files: 'shell'
@@ -130,9 +145,6 @@ jobs:
     # A run takes 2 to 6 minutes. The differential test pulls a 2.6 GB image and tunnels
     # through an sshd sidecar, either of which can hang.
     timeout-minutes: 30
-    defaults:
-      run:
-        shell: bash
     env:
       CARGO_TERM_COLOR: always
     steps:
@@ -177,9 +189,6 @@ jobs:
     needs: [js, rust]
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    defaults:
-      run:
-        shell: bash
     steps:
       - name: Check that every job succeeded
         env:
