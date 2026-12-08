@@ -431,6 +431,20 @@ mod tests {
     }
 
     #[test]
+    fn public_requests_keep_the_raw_value_marker_as_an_ordinary_field() {
+        let raw =
+            br#"{"$serde_json::private::RawValue":"{\"$serde_json::private::RawValue\":\"1\"}"}"#;
+        let body = CanonicalBody::parse(&json_headers(), raw).unwrap();
+        assert_eq!(body.as_str().as_bytes(), raw);
+        assert_eq!(
+            body.field("$serde_json::private::RawValue"),
+            Some(&JsValue::String(
+                r#"{"$serde_json::private::RawValue":"1"}"#.into()
+            ))
+        );
+    }
+
+    #[test]
     fn fields_keep_their_values_and_order() {
         let body =
             CanonicalBody::parse(&json_headers(), br#" { "b" : [1, null], "a" : "x" } "#).unwrap();
