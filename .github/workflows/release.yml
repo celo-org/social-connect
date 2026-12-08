@@ -21,6 +21,7 @@ jobs:
       repository-projects: write
     uses: celo-org/reusable-workflows/.github/workflows/npm-publish-oidc-changesets.yaml@v3.1
     with:
-      node-version: 24.22.1
+      # The version in .nvmrc. The reusable workflow takes a version, not a file.
+      node-version: 24.22.3
       version-command: yarn version_and_reinstall
       publish-command: yarn release
