@@ -31,7 +31,9 @@ rand_core = "0.6"
 reqwest = { version = "0.13", default-features = false }
 rustls = { version = "0.23", default-features = false }
 serde = "1"
-serde_json = "1"
+# The floor is the fix for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659. It keeps the
+# lock refresh, which resolves crates as they were 7 days ago, from going back below it.
+serde_json = "1.0.157"
 sha2 = "0.10"
 tempfile = "3"
 thiserror = "2"
