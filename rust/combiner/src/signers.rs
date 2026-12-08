@@ -806,6 +806,47 @@ mod tests {
         assert_eq!(header, [0x16, 0x03]);
     }
 
+    /// RUSTSEC-2026-0650: only a malicious configured signer controls this response,
+    /// not a public client. Keep the payload below the response cap so rejection must
+    /// come from the parser, before schema or partial-signature validation.
+    #[tokio::test]
+    async fn nested_raw_value_from_a_compromised_signer_is_rejected() {
+        let mut payload = "1".to_owned();
+        for _ in 0..68 {
+            let text = format!("{}{payload}{}", "[".repeat(120), "]".repeat(120))
+                .replace('\\', "\\u005c")
+                .replace('"', "\\u0022");
+            payload = format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#);
+        }
+        assert_eq!(payload.len(), 64_397);
+        assert!(payload.len() <= MAX_SIGNER_RESPONSE_BYTES);
+        let malicious = answering(move || reply(200, Some("1"), payload.clone().into())).await;
+        let healthy = answering(|| reply(200, Some("1"), SIGN_ANSWER.into())).await;
+        let client = build_client().unwrap();
+        let signers = entries(&[&malicious, &healthy]);
+
+        for endpoint in [Sign, QuotaStatus] {
+            let call = threshold_call(&client, &signers, endpoint, 1, NO_DEADLINE);
+            match call_signer(&call, &signers[0]).await {
+                Err(Failure::NoStatus { reason, detail }) => {
+                    assert_eq!(reason, INVALID_SIGNER_RESPONSE);
+                    assert_eq!(
+                        detail,
+                        "unsupported nesting of RawValue at line 1 column 122"
+                    );
+                }
+                _ => panic!("expected the nested raw value to fail JSON parsing"),
+            }
+
+            // Reject only the malicious answer and keep serving the honest signer's
+            // answer, without needing a threshold of malicious signers to trigger parsing.
+            let outcome = call_all(&client, &signers, endpoint, 1, NO_DEADLINE).await;
+            let signature = (endpoint == Sign).then_some(SIGNATURE);
+            assert_eq!(outcome.successes, vec![(1, success(signature, None))]);
+            assert_eq!(outcome.majority_status, None);
+        }
+    }
+
     #[tokio::test]
     async fn answers_are_classified_as_in_the_ts_combiner() {
         /// What the combiner makes of one answer.

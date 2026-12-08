@@ -3,6 +3,16 @@
 Changes an operator sees when moving from the TS signer (`odis-signer-4.0.6:apps/signer`) to the
 Rust signer.
 
+## Security updates
+
+- Upgrade `serde_json` from 1.0.154 to 1.0.157, fixing RUSTSEC-2026-0649 (RawValue
+  validation bypass), RUSTSEC-2026-0650 (stack overflow while parsing nested RawValue)
+  and RUSTSEC-2026-0659 (boolean map-key error handling). Rebuild the signer image to
+  include the fixes. No attack path was identified through the signer's public request
+  parser, which deserializes into typed request structs without `Value` or `RawValue`
+  fields. The identified response-parsing attack path affects the combiner and requires
+  a compromised or malicious configured signer; it is not a public-client-only attack.
+
 ## Migrating a deployment
 
 A manifest written for the TS signer needs these changes before it can run the Rust signer. The
