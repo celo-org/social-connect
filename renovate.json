@@ -3,7 +3,7 @@
   "extends": ["local>celo-org/.github:renovate-config"],
   "packageRules": [
     {
-      "matchManagers": ["npm", "yarn"],
+      "matchManagers": ["npm"],
       "enabled": false
     },
     {
@@ -21,6 +21,8 @@
       "matchPackageNames": ["/eslint/"]
     }
   ],
+  "commitMessagePrefix": "deps:",
+  "commitMessageAction": "update",
   "prConcurrentLimit": 8,
   "major": {
     "minimumReleaseAge": "12 days"
