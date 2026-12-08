@@ -50,6 +50,23 @@
       "matchPackageNames": ["bincode"],
       "matchUpdateTypes": ["major"],
       "enabled": false
+    },
+    {
+      "description": [
+        "The Rust version is set in rust-toolchain.toml and in both Rust Dockerfiles, and all three must name the same release. A branch waits until all three have the update.",
+        "Digest updates of the image stay out of the group, as they touch only the Dockerfiles."
+      ],
+      "matchPackageNames": ["rust"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "groupName": "rust toolchain",
+      "minimumGroupSize": 3
+    },
+    {
+      "description": "Docker Hub dates an image by its last push, so each rebuild of a rust tag would restart its minimumReleaseAge. The release date of the toolchain gates the group instead.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["rust"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "minimumReleaseAge": null
     }
   ],
   "lockFileMaintenance": {
