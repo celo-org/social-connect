@@ -15,10 +15,9 @@ use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use tower::ServiceExt;
 
-use testcontainers_modules::postgres::Postgres;
-use testcontainers_modules::testcontainers::ContainerAsync;
-use testcontainers_modules::testcontainers::ImageExt;
-use testcontainers_modules::testcontainers::runners::AsyncRunner;
+use testcontainers::core::{IntoContainerPort, WaitFor};
+use testcontainers::runners::AsyncRunner;
+use testcontainers::{ContainerAsync, GenericImage, ImageExt};
 
 use odis_common::config::LogFormat;
 use odis_signer::account_service::MockAccountService;
@@ -61,9 +60,21 @@ const POSTGRES_IMAGE_TAG: &str = "16-alpine";
 /// When `ODIS_REQUIRE_POSTGRES_TESTS` is set (CI does this), a Docker failure is
 /// a hard error instead of a skip, so the Postgres suite can never silently
 /// no-op and hide a regression.
-async fn start_postgres() -> Option<(ContainerAsync<Postgres>, String)> {
-    match Postgres::default()
-        .with_tag(POSTGRES_IMAGE_TAG)
+async fn start_postgres() -> Option<(ContainerAsync<GenericImage>, String)> {
+    // testcontainers-modules 0.15 requires testcontainers 0.27. Keep the small
+    // Postgres setup here so both Docker suites can use the released 0.28 client.
+    match GenericImage::new("postgres", POSTGRES_IMAGE_TAG)
+        .with_exposed_port(5432.tcp())
+        .with_wait_for(WaitFor::message_on_stderr(
+            "database system is ready to accept connections",
+        ))
+        .with_wait_for(WaitFor::message_on_stdout(
+            "database system is ready to accept connections",
+        ))
+        .with_env_var("POSTGRES_DB", "postgres")
+        .with_env_var("POSTGRES_USER", "postgres")
+        .with_env_var("POSTGRES_PASSWORD", "postgres")
+        .with_cmd(["-c", "fsync=off"])
         .start()
         .await
     {

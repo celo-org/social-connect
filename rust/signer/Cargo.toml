@@ -39,5 +39,5 @@ rand_chacha = { workspace = true }
 rand_core = { workspace = true }
 sha2 = { workspace = true }
 tempfile = { workspace = true }
-testcontainers-modules = { version = "0.15", features = ["postgres"] }
+testcontainers = "0.28"
 tracing-subscriber = { workspace = true, features = ["env-filter", "json"] }
