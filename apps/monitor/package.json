@@ -24,7 +24,7 @@
   "dependencies": {
     "@celo/base": "^7.0.0",
     "@celo/cryptographic-utils": "^6.0.0",
-    "@celo/identity": "^5.1.2",
+    "@celo/identity": "workspace:^",
     "@celo/utils": "^8.0.0",
     "@celo/wallet-local": "^6.0.4",
     "bunyan": "1.8.15",

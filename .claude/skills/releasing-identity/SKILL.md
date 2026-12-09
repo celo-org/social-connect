@@ -30,16 +30,9 @@ Branch from `origin/main` and edit:
 |---|---|---|
 | `packages/identity/package.json` `version` | the version | the version |
 | `packages/identity/CHANGELOG.md` | rename `## Unreleased` to `## <version>` | leave it |
-| `@celo/identity` in `apps/monitor/package.json` and `docs/examples/package.json` | `^<version>` | `^<version>` |
 | monitor and examples `version` and changelog | where their changelog has `## Unreleased`: version by its sections as in step 1.1, heading renamed to it | leave them |
 
-Then run `yarn install` (`corepack yarn install` where `yarn` is not on the PATH) and check the lockfile:
-
-```bash
-rg -n -A2 '^"@celo/identity@' yarn.lock
-```
-
-The one entry must list `@celo/identity@npm:^<version>` and resolve to `@celo/identity@workspace:packages/identity`. A missed range shows up as a second entry that resolves to `@celo/identity@npm:...`: Yarn then gives the monitor or the examples identity from npm, not this repo's.
+The monitor and the examples depend on identity through `workspace:^`, so their dependency stays as it is, and `yarn.lock` does not change.
 
 Check before pushing: `yarn build`, `yarn --cwd=packages/identity test`, and `npm pack --dry-run` in `packages/identity`. The pack holds `package.json`, `README.md`, `CHANGELOG.md`, `typedoc.json` and one `.js` plus one `.d.ts` per module under `lib/`, and no `src/`, tests or source maps.
 
@@ -97,5 +90,5 @@ Deleting a release and its tag, and rerunning the workflow, need the human's go 
 
 - Tagging a branch head or a later main commit, not the merge commit.
 - Renaming `## Unreleased` for a prerelease: it stays until the final release.
-- Leaving the monitor's or the examples' `@celo/identity` range behind the new version.
+- Replacing `workspace:^` in the monitor or the examples with a version range: once a release outgrows the range, Yarn gives them identity from npm, not this repo's.
 - Retrying a publish that reached npm under the same version.
