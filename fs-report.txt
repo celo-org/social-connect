@@ -1,0 +1,187 @@
+**Scan Type:** fs
+**Target:** .
+**Report Artifact Name:** social-connect-48256146447-8cc217-fs-trivy
+<details><summary>Click to expand</summary>
+
+```
+
+For OSS Maintainers: VEX Notice
+--------------------------------
+If you're an OSS maintainer and Trivy has detected vulnerabilities in your project that you believe are not actually exploitable, consider issuing a VEX (Vulnerability Exploitability eXchange) statement.
+VEX allows you to communicate the actual status of vulnerabilities in your project, improving security transparency and reducing false positives for your users.
+Learn more and start using VEX: https://trivy.dev/docs/v0.77/guide/supply-chain/vex/repo#publishing-vex-documents
+
+To disable this notice, set the TRIVY_DISABLE_VEX_NOTICE environment variable.
+
+
+yarn.lock (yarn)
+================
+Total: 42 (UNKNOWN: 0, LOW: 4, MEDIUM: 12, HIGH: 26, CRITICAL: 0)
+
+┌─────────────────────────┬─────────────────┬──────────┬──────────┬───────────────────┬────────────────────────────────────┬──────────────────────────────────────────────────────────────┐
+│         Library         │  Vulnerability  │ Severity │  Status  │ Installed Version │           Fixed Version            │                            Title                             │
+├─────────────────────────┼─────────────────┼──────────┼──────────┼───────────────────┼────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ bn.js                   │ CVE-2026-2739   │ MEDIUM   │ fixed    │ 4.11.6            │ 4.12.3, 5.2.3                      │ bn.js: bn.js: Denial of Service via calling maskn(0)         │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-2739                    │
+│                         │                 │          │          ├───────────────────┤                                    │                                                              │
+│                         │                 │          │          │ 4.11.9            │                                    │                                                              │
+│                         │                 │          │          │                   │                                    │                                                              │
+├─────────────────────────┼─────────────────┼──────────┤          ├───────────────────┼────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ decode-uri-component    │ CVE-2026-118664 │ HIGH     │          │ 0.2.2             │ 0.5.1                              │ decode-uri-component: decode-uri-component: Denial of        │
+│                         │                 │          │          │                   │                                    │ Service via malformed percent-encoded input                  │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-118664                  │
+│                         ├─────────────────┼──────────┤          │                   ├────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-45822  │ MEDIUM   │          │                   │ 0.5.0                              │ decode-uri-component: decode-uri-component: Denial of        │
+│                         │                 │          │          │                   │                                    │ Service via crafted input                                    │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-45822                   │
+├─────────────────────────┼─────────────────┼──────────┼──────────┼───────────────────┼────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ elliptic                │ CVE-2025-14505  │ LOW      │ affected │ 6.6.1             │                                    │ elliptic: Key handling flaws in Elliptic                     │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2025-14505                   │
+├─────────────────────────┼─────────────────┼──────────┼──────────┼───────────────────┼────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ glob                    │ CVE-2026-144291 │ MEDIUM   │ fixed    │ 6.0.4             │ 14.0.6                             │ Glob matches files using patterns the shell uses. Prior to   │
+│                         │                 │          │          │                   │                                    │ 14.0.6, the...                                               │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-144291                  │
+│                         │                 │          │          ├───────────────────┤                                    │                                                              │
+│                         │                 │          │          │ 7.2.3             │                                    │                                                              │
+│                         │                 │          │          │                   │                                    │                                                              │
+│                         │                 │          │          │                   │                                    │                                                              │
+├─────────────────────────┼─────────────────┼──────────┤          ├───────────────────┼────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ path-to-regexp          │ CVE-2024-45296  │ HIGH     │          │ 2.4.0             │ 1.9.0, 0.1.10, 8.0.0, 3.3.0, 6.3.0 │ path-to-regexp: Backtracking regular expressions cause ReDoS │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2024-45296                   │
+├─────────────────────────┼─────────────────┼──────────┤          ├───────────────────┼────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ qs                      │ CVE-2025-15284  │ MEDIUM   │          │ 6.5.5             │ 6.14.1                             │ qs: qs: Denial of Service via improper input validation in   │
+│                         │                 │          │          │                   │                                    │ array parsing...                                             │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2025-15284                   │
+│                         ├─────────────────┤          │          │                   ├────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-82417  │          │          │                   │ 6.16.0                             │ qs: qs: Denial of Service via improper validation in         │
+│                         │                 │          │          │                   │                                    │ stringify function                                           │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-82417                   │
+├─────────────────────────┼─────────────────┤          ├──────────┼───────────────────┼────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ request                 │ CVE-2023-28155  │          │ affected │ 2.88.2            │                                    │ request: bypass of SSRF mitigations when following a         │
+│                         │                 │          │          │                   │                                    │ cross-protocol redirect                                      │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2023-28155                   │
+├─────────────────────────┼─────────────────┼──────────┼──────────┼───────────────────┼────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ tar                     │ CVE-2026-140118 │ HIGH     │ fixed    │ 7.5.24            │ 8.0.0                              │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ Prior to 8...                                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140118                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140119 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ Prior to 8...                                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140119                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140229 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ Prior to 8...                                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140229                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140230 │          │          │                   │                                    │ tar: node-tar: Denial of Service via deeply nested symbolic  │
+│                         │                 │          │          │                   │                                    │ link path                                                    │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140230                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140231 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ Prior to 8...                                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140231                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140234 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ Prior to 8...                                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140234                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140235 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ From 7.5.0 ......                                            │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140235                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140236 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ Prior to 8...                                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140236                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140238 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ Prior to 8...                                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140238                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140239 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ Prior to 8...                                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140239                  │
+│                         ├─────────────────┤          │          │                   ├────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140240 │          │          │                   │ 8.0.2                              │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ Prior to 8...                                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140240                  │
+│                         ├─────────────────┤          │          │                   ├────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140241 │          │          │                   │ 8.0.0                              │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ From 7.5.2 ......                                            │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140241                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140244 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ Prior to 8...                                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140244                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140245 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ From 7.5.5 ......                                            │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140245                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140246 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ Prior to 8...                                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140246                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140247 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ Prior to 8...                                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140247                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140248 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ From 7.5.2 ......                                            │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140248                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140249 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ From 7.5.5 ......                                            │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140249                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140250 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ From 7.5.5 ......                                            │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140250                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140251 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ From 7.5.2 ......                                            │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140251                  │
+│                         ├─────────────────┤          │          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140252 │          │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ From 7.5.2 ......                                            │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140252                  │
+│                         ├─────────────────┼──────────┤          │                   │                                    ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140237 │ MEDIUM   │          │                   │                                    │ node-tar is a tar archive manipulation library for Node.js.  │
+│                         │                 │          │          │                   │                                    │ From 7.0.0 ......                                            │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140237                  │
+├─────────────────────────┼─────────────────┤          │          ├───────────────────┼────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ tough-cookie            │ CVE-2023-26136  │          │          │ 2.5.0             │ 4.1.3                              │ tough-cookie: prototype pollution in cookie memstore         │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2023-26136                   │
+├─────────────────────────┼─────────────────┤          │          ├───────────────────┼────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ uuid                    │ CVE-2026-41907  │          │          │ 3.4.0             │ 11.1.1, 12.0.1, 13.0.1             │ uuid: uuid: Out-of-bounds write vulnerability impacts data   │
+│                         │                 │          │          │                   │                                    │ integrity and confidentiality                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-41907                   │
+│                         │                 │          │          ├───────────────────┤                                    │                                                              │
+│                         │                 │          │          │ 9.0.1             │                                    │                                                              │
+│                         │                 │          │          │                   │                                    │                                                              │
+│                         │                 │          │          │                   │                                    │                                                              │
+├─────────────────────────┼─────────────────┼──────────┼──────────┼───────────────────┼────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ web3-core-method        │ CVE-2025-57329  │ LOW      │ affected │ 1.10.0            │                                    │ web3-core-method is vulnerable to prototype pollution        │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2025-57329                   │
+├─────────────────────────┼─────────────────┤          │          │                   ├────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ web3-core-subscriptions │ CVE-2025-57330  │          │          │                   │                                    │ web3-core-subscriptions has a Prototype Pollution            │
+│                         │                 │          │          │                   │                                    │ vulnerability                                                │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2025-57330                   │
+│                         │                 │          │          ├───────────────────┼────────────────────────────────────┤                                                              │
+│                         │                 │          │          │ 1.10.4            │                                    │                                                              │
+│                         │                 │          │          │                   │                                    │                                                              │
+│                         │                 │          │          │                   │                                    │                                                              │
+├─────────────────────────┼─────────────────┼──────────┼──────────┼───────────────────┼────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ ws                      │ CVE-2024-37890  │ HIGH     │ fixed    │ 3.3.3             │ 5.2.4, 6.2.3, 7.5.10, 8.17.1       │ nodejs-ws: denial of service when handling a request with    │
+│                         │                 │          │          │                   │                                    │ many HTTP headers...                                         │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2024-37890                   │
+│                         ├─────────────────┤          │          │                   ├────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-140009 │          │          │                   │ 5.2.8, 6.2.7, 7.5.14, 8.23.0       │ ws is an open source WebSocket client and server for         │
+│                         │                 │          │          │                   │                                    │ Node.js. Prior...                                            │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-140009                  │
+│                         ├─────────────────┤          │          │                   ├────────────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-48779  │          │          │                   │ 5.2.5, 6.2.4, 7.5.11, 8.21.0       │ ws: ws: Denial of Service via memory exhaustion from small   │
+│                         │                 │          │          │                   │                                    │ WebSocket fragments...                                       │
+│                         │                 │          │          │                   │                                    │ https://avd.aquasec.com/nvd/cve-2026-48779                   │
+└─────────────────────────┴─────────────────┴──────────┴──────────┴───────────────────┴────────────────────────────────────┴──────────────────────────────────────────────────────────────┘
+```
+</details>

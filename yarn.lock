@@ -587,7 +587,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@celo/identity@npm:^5.1.2, @celo/identity@workspace:^, @celo/identity@workspace:packages/identity":
+"@celo/identity@npm:^6.0.0, @celo/identity@workspace:^, @celo/identity@workspace:packages/identity":
   version: 0.0.0-use.local
   resolution: "@celo/identity@workspace:packages/identity"
   dependencies:
@@ -645,7 +645,7 @@ __metadata:
   dependencies:
     "@celo/base": "npm:^7.0.0"
     "@celo/cryptographic-utils": "npm:^6.0.0"
-    "@celo/identity": "npm:^5.1.2"
+    "@celo/identity": "npm:^6.0.0"
     "@celo/utils": "npm:^8.0.0"
     "@celo/wallet-local": "npm:^6.0.4"
     "@types/bunyan": "npm:1.8.11"
@@ -10775,7 +10775,7 @@ __metadata:
   dependencies:
     "@celo/abis": "npm:^13.0.0"
     "@celo/base": "npm:^7.0.0"
-    "@celo/identity": "npm:^5.1.2"
+    "@celo/identity": "npm:^6.0.0"
     blind-threshold-bls: "https://github.com/celo-org/blind-threshold-bls-wasm#3d1013a"
     prettier: "npm:2.7.1"
   languageName: unknown

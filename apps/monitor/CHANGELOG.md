@@ -1,5 +1,60 @@
 # @celo/phone-number-privacy-monitor
 
+## 4.0.0
+
+### Major Changes
+
+- cc5df33: Replace @celo/contractkit with viem
+
+  ### Breaking Changes
+
+  `queryOdisForQuota` and `queryOdisForSalt` for first param instead of a string url now take an object with rpcURL and chainID.
+
+  ```diff
+  - queryOdisForQuota("https://forno.celo.org",...rest)
+  + queryOdisForQuota({rpcURL: "https://forno.celo.org", chainID: 42220},...rest)
+
+
+  - queryOdisForSalt("https://forno.celo.org",...rest)
+  + queryOdisForSalt({rpcURL: "https://forno.celo.org", chainID: 42220},...rest)
+  ```
+
+- 1e7b82e: Remove Alfajores, which no longer runs. Celo Sepolia replaces it.
+
+  - Removed: `OdisContextName.ALFAJORES`, `ODIS_ALFAJORES_CONTEXT_PNP` and `ODIS_ALFAJORES_CONTEXT_DOMAINS`. Use `OdisContextName.CELO_SEPOLIA` and `ODIS_CELO_SEPOLIA_CONTEXT`.
+
+### Minor Changes
+
+- 49922d5: Add Celo Sepolia testnet support
+
+  - Add Celo Sepolia to identity's ODIS contexts and to the monitor
+  - Add Celo Sepolia contract addresses and RPC endpoints
+
+### Patch Changes
+
+- 31a7ca2: Resolve body-parser to patched versions 1.20.9 and 2.4.0 within their existing major lines to fix compressed-request denial of service (CVE-2026-111181).
+- b930831: Raise transitive dependencies with critical Dependabot alerts (elliptic, pbkdf2, sha.js, cipher-base, form-data, proxy-addr, tar, websocket-driver, fast-xml-parser, basic-ftp, handlebars) to fixed versions in `yarn.lock`.
+- eeaa0a1: Remove the domain probe from the ODIS monitor
+- 4c4b4c6: `getServiceContext` needs a context name and throws on one it does not know. It used to answer the mainnet context for a missing or unknown name, so a JavaScript caller that still passed `OdisContextName.ALFAJORES`, which is now `undefined`, queried mainnet without noticing.
+
+  - Removed: `ODIS_STAGING_CONTEXT` and `OdisContextName.STAGING`. The staging combiner no longer runs. The monitor loses its staging deploy target, and its load test no longer accepts `staging`.
+
+- 9fef910: Remove the signer's e2e quota bypass: `TEST_QUOTA_BYPASS_PERCENTAGE` is no longer read, the `test_quota_bypassed_requests` metric is gone, and the monitor's load test loses its `--bypassQuota` option.
+- Updated dependencies [49922d5]
+- Updated dependencies [fe06bbf]
+- Updated dependencies [2267c17]
+- Updated dependencies [a02a15b]
+- Updated dependencies [d037271]
+- Updated dependencies [cc5df33]
+- Updated dependencies [4c4b4c6]
+- Updated dependencies [3ac8121]
+- Updated dependencies [d037271]
+- Updated dependencies [a232475]
+- Updated dependencies [47abc42]
+- Updated dependencies [d28d5fe]
+- Updated dependencies [1e7b82e]
+  - @celo/identity@6.0.0
+
 ## 3.1.0
 
 ### Minor Changes
