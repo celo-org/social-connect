@@ -1,27 +1,58 @@
 name: Release
 
+# Publishes @celo/identity to npm when its release tag, @celo/identity@<version>, is pushed.
+# npm takes the publish through trusted publishing, whose settings on npmjs.com name this
+# workflow's file: renaming the file stops publishing until those settings name the new one.
 on:
   push:
-    branches:
-      - main
-      - 'prerelease/*'
+    tags:
+      - '@celo/identity@*'
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+permissions:
+  contents: read
+
+# An explicit bash runs with -o pipefail, which the implicit default (bash -e) leaves out.
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  release:
-    name: Open Release PR or Publish Packages
+  publish:
+    name: Publish @celo/identity
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
-      contents: write
-      actions: read
-      pull-requests: write
-      security-events: write
-      attestations: write
+      contents: read
+      # Trusted publishing logs in to npm with the job's OIDC token, and the token also signs
+      # the provenance statement npm publishes with the package.
       id-token: write
-      repository-projects: write
-    uses: celo-org/reusable-workflows/.github/workflows/npm-publish-oidc-changesets.yaml@v3.1
-    with:
-      # The version in .nvmrc. The reusable workflow takes a version, not a file.
-      node-version: 24.23.0
-      version-command: yarn version_and_reinstall
-      publish-command: yarn release
+    steps:
+      - uses: actions/checkout@v7
+      # Node 24's npm (11.21.3 in 24.23.0) is new enough for trusted publishing, which needs
+      # 11.5.1 or later.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Check that the tag names the package's version
+        run: |
+          version=$(node -p "require('./packages/identity/package.json').version")
+          if [ "$GITHUB_REF_NAME" != "@celo/identity@$version" ]; then
+            echo "The tag $GITHUB_REF_NAME does not name the version in packages/identity/package.json, $version" >&2
+            exit 1
+          fi
+      - name: Install yarn dependencies
+        run: yarn install
+      - name: Build
+        run: yarn workspace @celo/identity run build
+      - name: Publish
+        working-directory: packages/identity
+        run: |
+          # A prerelease goes to the dist-tag its identifier names, so 6.0.0-beta.3 goes to
+          # beta and leaves latest alone.
+          version=$(node -p "require('./package.json').version")
+          dist_tag=latest
+          if [[ $version == *-* ]]; then
+            prerelease=${version#*-}
+            dist_tag=${prerelease%%.*}
+          fi
+          npm publish --tag "$dist_tag"
