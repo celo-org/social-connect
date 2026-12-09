@@ -5,15 +5,11 @@ on:
   push:
     branches:
       - main
-      - changeset-release/prerelease/*
-      - changeset-release/main
   pull_request:
 
-# The repository's default token can write. CI only reads: pull-requests for the changed files
-# and the changeset bot's comment in the JS job.
+# The repository's default token can write. CI only reads the code.
 permissions:
   contents: read
-  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -109,36 +105,6 @@ jobs:
       - name: Test the repository scripts
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.all-checks }}
         run: node --test scripts/check-licenses.test.js
-      # The two changeset steps below read this step's output, so they run in the same leg.
-      - name: Filter paths
-        id: changes
-        if: ${{ !cancelled() && matrix.all-checks }}
-        uses: dorny/paths-filter@v4
-        with:
-          list-files: 'shell'
-          filters: |
-            markdown:
-              - added|deleted|modified: "((**/*.md)|(**.md))"
-            others:
-              - added|deleted|modified: "!((**/*.md)|(**.md))"
-      - name: Find ChangeSet in PR
-        uses: peter-evans/find-comment@v4
-        id: fc
-       # Skip if author is github-bot from celo-org or only md files changed
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.user.type != 'Bot' && steps.changes.outputs.others == 'true' }}
-        with:
-          issue-number: ${{ github.event.pull_request.number }}
-          body-includes: Changeset detected
-          comment-author: changeset-bot[bot]
-      - name: Fail if Changeset commit not found
-        # Skip if author is github-bot from celo-org or only md files changed
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.user.type != 'Bot' && steps.changes.outputs.others == 'true' }}
-        run: |
-          if ${{ steps.fc.outputs.comment-id == 0 }}; then
-            echo "Error: No Changeset Found. You create an empty changeset with 'yarn cs add --empty'" && exit 1
-          else
-            echo "Changeset Found"
-          fi
   rust:
     name: Rust
     runs-on: ubuntu-latest
