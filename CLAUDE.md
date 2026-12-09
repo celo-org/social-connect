@@ -58,7 +58,7 @@ DEPLOYED_COMBINER_SERVICE_VERSION=<version> yarn --cwd=e2e test:combiner:celo-se
 
 - ESLint flat config (`eslint.config.js`) with TypeScript rules
 - Prettier: no semicolons, single quotes, 100 char width
-- Pre-commit hooks run prettier and block `DO_NOT_MERGE` markers
+- CI checks formatting (`yarn prettify:diff`) and lint. There are no git hooks
 - **Important**: Never import `elliptic` directly - use async/dynamic imports only (enforced by ESLint)
 
 ## Release Process
