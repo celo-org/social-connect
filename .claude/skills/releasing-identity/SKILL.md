@@ -34,7 +34,11 @@ Branch from `origin/main` and edit:
 
 The monitor and the examples depend on identity through `workspace:^`, so their dependency stays as it is, and `yarn.lock` does not change.
 
-Check before pushing: `yarn build`, `yarn --cwd=packages/identity test`, and `npm pack --dry-run` in `packages/identity`. The pack holds `package.json`, `README.md`, `CHANGELOG.md`, `typedoc.json` and one `.js` plus one `.d.ts` per module under `lib/`, and no `src/`, tests or source maps.
+Check before pushing, on a `lib/` that holds only what the current sources build. A used checkout's `lib/` keeps the output of deleted sources, which `yarn clean` does not remove, and `npm pack` lists it although the Release workflow, building from a fresh checkout, never ships it. Ask the human to empty it, as they may not let you delete it yourself, by typing at the prompt:
+
+`! rm -rf packages/identity/lib packages/identity/tsconfig.tsbuildinfo`
+
+The build info goes too, or `tsc --build` takes the project as up to date and builds nothing. Then run `yarn build`, `yarn --cwd=packages/identity test`, and `npm pack --dry-run` in `packages/identity`. The pack holds `package.json`, `README.md`, `CHANGELOG.md`, `typedoc.json` and one `.js` plus one `.d.ts` per module under `lib/`, and no `src/`, tests, mocks or source maps.
 
 Stage the changed files by name, as a checkout often holds untracked files that don't belong in the commit. Commit with a Scoped Commits subject: `identity: release <version>`, or, when the monitor and the examples get versions too, `identity, monitor, examples: release <identity>, <monitor> and <examples>`. The workspace `docs/examples` takes the scope `examples`. Wait until the PR's "CI passed" check is green; a human reviews and merges the PR.
 
@@ -52,7 +56,7 @@ Stage the changed files by name, as a checkout often holds untracked files that 
    ```bash
    notes=$(mktemp)
    git show "$sha:packages/identity/CHANGELOG.md" \
-     | awk -v h='## <version or Unreleased>' '$0 == h {f = 1; next} /^## / {f = 0} f' > "$notes"
+     | awk -v h='## <version or Unreleased>' -f .claude/skills/releasing-identity/changelog-section.awk > "$notes"
    ```
 
    Read the file; an empty one means the heading did not match.
