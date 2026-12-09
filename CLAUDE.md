@@ -63,10 +63,9 @@ DEPLOYED_COMBINER_SERVICE_VERSION=<version> yarn --cwd=e2e test:combiner:celo-se
 
 ## Release Process
 
-Uses changesets for versioning. Every PR impacting consumers needs a changeset:
-```bash
-yarn cs                 # Create a changeset
-```
+Changelogs are kept by hand. A PR that changes what users of `@celo/identity`, the monitor or the example scripts see adds its entry under `## Unreleased` in that package's `CHANGELOG.md` (RELEASE.md, "Changelogs").
+
+`@celo/identity` is the only package published to npm. Pushing the tag `@celo/identity@<version>` publishes it through `.github/workflows/release.yml`; RELEASE.md has the steps. npm's trusted publishing settings name that file, so it keeps its name.
 
 The TS signer and combiner are released from `release/odis-ts-4.x`; see RELEASE.md.
 

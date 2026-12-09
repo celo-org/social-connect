@@ -1,35 +1,37 @@
 # Release Process
 
-This repo uses changesets to determine what packages need a version bump.
+## Changelogs
 
-Each PR MUST be accompanied by a changeset unless it has zero affect on package consumers (ie changing github action workflows).
+Each package keeps its `CHANGELOG.md` by hand. A PR that changes what a package's users see adds a line for it under `## Unreleased` at the top of that changelog, in a `### Major Changes`, `### Minor Changes` or `### Patch Changes` section, as the versioning rules below decide. A change nobody outside the repo sees, such as one to CI or tests, needs no entry.
 
-To create a changeset run `changeset add` (or `yarn cs`)
+A release renames `## Unreleased` to the version, so afterwards the changelog has no Unreleased section. The next PR with an entry adds the heading again, above the newest version.
 
-This will bring up an interactive console which asks which packages are affect and if they require minor or major update.
+The Rust signer and combiner keep their own changelogs, `rust/signer/CHANGELOG.md` and `rust/combiner/CHANGELOG.md`.
 
-## Releasing
+## Releasing @celo/identity
 
-This repo is setup to automatically version and release packages
+`@celo/identity` is the only package published to npm. The monitor and the example scripts are not published, but get new versions in the same PR when their changelogs have Unreleased entries.
 
-Each time a changeset is merged into main a "Version Packages" PR will automatically be opened showing the next versions for all packages and convert changeset files into changelog.md. Merging this PR will
+1. In a PR:
+   - Set `version` in `packages/identity/package.json`: a major release if `## Unreleased` lists Major Changes, a minor one if it lists Minor Changes, a patch otherwise.
+   - Rename `## Unreleased` in `packages/identity/CHANGELOG.md` to `## <version>`.
+   - Raise `@celo/identity` in `apps/monitor/package.json` and `docs/examples/package.json` to `^<version>`, then run `yarn install`. Where the old range does not take the new version, Yarn installs the old one from npm in place of the package in this repo.
+   - Do the same version and changelog change for the monitor and the example scripts where their changelogs have Unreleased entries.
+2. After the PR merges, tag its merge commit and create the GitHub release, with the version's changelog section as the notes:
 
-* Publish packages to NPM
-* Create GH release notes
+   ```bash
+   gh release create '@celo/identity@<version>' --target <merge commit> --title '@celo/identity@<version>' --notes-file <section.md>
+   ```
 
-## For pre-releasing
+   Add `--prerelease` for a version such as `6.0.0-beta.3`.
+3. The tag starts `.github/workflows/release.yml`. It checks that the tag names the version in `packages/identity/package.json`, builds the package and publishes it to npm through trusted publishing, with provenance. A prerelease goes to the dist-tag its identifier names (`beta` for `6.0.0-beta.3`), any other version to `latest`.
+4. Check that the run passed and that `npm view @celo/identity@<version>` shows the version.
 
-For detailed steps read `scripts/beta-mode.sh`
+If the tag names another version than `package.json`, the run fails before it publishes. Delete the release and the tag, and create them again on the right commit.
 
-1. Run `yarn beta-enter`
-   This will enter into the pre mode of changesets and create a prerelease/beta branch and push it up to origin(github)
+### Prereleases
 
-   Any time a commit is pushed to `prerelease/*` github will pen a special *Version Packages (Beta)* PR. You can merge this and packages will be published as specified in the branch.
-2. If you need to release another beta, create another changeset and commit it.
-3. When done run `yarn beta-exit`
-  
-   This will exit changeset pre mode. Push the branch.
-4. Now you can Open a PR with your prerelease/? branch against main.
+A prerelease, such as `6.0.0-beta.3`, changes only versions: identity's own and the `@celo/identity` ranges of the monitor and the example scripts (`^6.0.0-beta.3`, which the final `6.0.0` also satisfies). The changelogs stay as they are, so `## Unreleased` keeps collecting entries until the final release renames it, and the monitor and the example scripts keep their versions. The prerelease's GitHub release takes the Unreleased section as its notes.
 
 ## Package Versioning
 
