@@ -106,6 +106,7 @@
 - fe06bbf: Declare `viem` as a dependency. The package imports it at runtime, so installing it in a project without viem failed with `Cannot find module 'viem'`.
 - d037271: The error for a phone number that is not in E.164 format no longer contains the number, because callers may log or report the message. It reads `Invalid phone number, expected E.164 format`.
 - 3ac8121: `@celo/identity` depends on `@celo/utils` 8.0.3 exactly. Its `soliditySha3` makes the identifier hashes, and the rewrite of `soliditySha3` on `@celo/utils`' development branch, not yet released, hashes strings that begin or end with a zero byte differently. A release of it as 8.x would otherwise change those hashes without notice.
+- The package no longer contains the Jest mock `lib/__mocks__/cross-fetch`, which only the package's own tests use.
 
 ## 5.1.2
 
