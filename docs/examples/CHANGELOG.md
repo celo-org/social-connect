@@ -8,6 +8,8 @@
 
   - Removed: `OdisContextName.ALFAJORES`, `ODIS_ALFAJORES_CONTEXT_PNP` and `ODIS_ALFAJORES_CONTEXT_DOMAINS`. Use `OdisContextName.CELO_SEPOLIA` and `ODIS_CELO_SEPOLIA_CONTEXT`.
 
+- `WebBlsBlindingClient.blindMessage` takes its `seed` as a `Uint8Array` instead of a `Buffer`, to match `BlsBlindingClient` in `@celo/identity`.
+
 ## 1.0.2
 
 ### Patch Changes

@@ -1,5 +1,5 @@
 import { Hex } from 'viem'
-import { WasmBlsBlindingClient } from './bls-blinding-client'
+import { BlsBlindingClient, WasmBlsBlindingClient } from './bls-blinding-client'
 import {
   getBlindedIdentifier,
   getBlindedIdentifierSignature,
@@ -352,10 +352,46 @@ describe('the options of getObfuscatedIdentifier', () => {
   })
 })
 
+describe(getBlindedIdentifier, () => {
+  // The client gets the caller's seed as it is, a plain Uint8Array without Buffer's methods. Since
+  // `blindMessage` is a property, TypeScript checks its parameters strictly, so a client that types
+  // its seed as Buffer does not compile.
+  it('hands the seed to the blinding client as the caller gave it', async () => {
+    const seed = Uint8Array.from([1, 2, 3])
+    const blindMessage = jest.fn(async (message: string, _seed?: Uint8Array) => message)
+    const blsBlindingClient: BlsBlindingClient = {
+      blindMessage,
+      unblindAndVerifyMessage: async (signature: string) => signature,
+    }
+    const bufferSeedClient = {
+      blindMessage: async (message: string, _seed?: Buffer) => message,
+      unblindAndVerifyMessage: async (signature: string) => signature,
+    }
+    // @ts-expect-error a seed typed Buffer
+    const _refusedClient: BlsBlindingClient = bufferSeedClient
+
+    await getBlindedIdentifier(
+      mockOffchainIdentifier,
+      IdentifierPrefix.TWITTER,
+      blsBlindingClient,
+      seed,
+    )
+
+    expect(blindMessage.mock.calls).toEqual([[twitterRequestBody.blindedQueryPhoneNumber, seed]])
+    expect(blindMessage.mock.calls[0]?.[1]).toBe(seed)
+  })
+})
+
 describe(getPepperFromThresholdSignature, () => {
+  const base64Sig = 'vJeFZJ3MY5KlpI9+kIIozKkZSR4cMymLPh2GHZUatWIiiLILyOcTiw2uqK/LBReA'
+
   it('Hashes sigs correctly', () => {
-    const base64Sig = 'vJeFZJ3MY5KlpI9+kIIozKkZSR4cMymLPh2GHZUatWIiiLILyOcTiw2uqK/LBReA'
     const signature = Buffer.from(base64Sig, 'base64')
+    expect(getPepperFromThresholdSignature(signature)).toBe('piWqRHHYWtfg9')
+  })
+
+  it('hashes a signature given as a plain Uint8Array as it hashes the Buffer', () => {
+    const signature = Uint8Array.from(Buffer.from(base64Sig, 'base64'))
     expect(getPepperFromThresholdSignature(signature)).toBe('piWqRHHYWtfg9')
   })
 })

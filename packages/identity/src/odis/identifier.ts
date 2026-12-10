@@ -175,13 +175,13 @@ export async function getObfuscatedIdentifier(
  * @param plaintextIdentifier Off-chain identifier, ex: phone number, twitter handle, email, etc.
  * @param identifierPrefix Standardized prefix used to prevent collisions between identifiers
  * @param blsBlindingClient Optional Performs blinding and unblinding, defaults to WasmBlsBlindingClient
- * @param seed Optional Buffer generated from the blindingFactor, if provided
+ * @param seed Optional bytes generated from the blindingFactor, if provided
  */
 export async function getBlindedIdentifier(
   plaintextIdentifier: string,
   identifierPrefix: IdentifierPrefix,
   blsBlindingClient: BlsBlindingClient,
-  seed?: Buffer,
+  seed?: Uint8Array,
 ): Promise<string> {
   debug('Retrieving blinded message')
   // phone number identifiers don't have prefixes in the blinding stage
@@ -314,7 +314,7 @@ export const getIdentifierHash = (
  *
  * @param sigBuf Unblinded signature returned by ODIS
  */
-export function getPepperFromThresholdSignature(sigBuf: Buffer) {
+export function getPepperFromThresholdSignature(sigBuf: Uint8Array) {
   return createHash('sha256')
     .update(Uint8Array.from(sigBuf))
     .digest('base64')
