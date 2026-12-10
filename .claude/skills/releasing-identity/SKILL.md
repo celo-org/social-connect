@@ -38,7 +38,7 @@ Check before pushing, on a `lib/` that holds only what the current sources build
 
 `! rm -rf packages/identity/lib packages/identity/tsconfig.tsbuildinfo`
 
-The build info goes too, or `tsc --build` takes the project as up to date and builds nothing. Then run `yarn build`, `yarn --cwd=packages/identity test`, and `npm pack --dry-run` in `packages/identity`. The pack holds `package.json`, `README.md`, `CHANGELOG.md`, `typedoc.json` and one `.js` plus one `.d.ts` per module under `lib/`, and no `src/`, tests, mocks or source maps.
+The build info goes too, or `tsc --build` takes the project as up to date and builds nothing. Then run `yarn build`, `yarn --cwd=packages/identity test`, and `npm pack --dry-run` in `packages/identity`. The pack holds `package.json`, `README.md`, `CHANGELOG.md` and one `.js` plus one `.d.ts` per module under `lib/`, and no `src/`, tests, mocks or source maps.
 
 Stage the changed files by name, as a checkout often holds untracked files that don't belong in the commit. Commit with a Scoped Commits subject: `identity: release <version>`, or, when the monitor and the examples get versions too, `identity, monitor, examples: release <identity>, <monitor> and <examples>`. The workspace `docs/examples` takes the scope `examples`. Wait until the PR's "CI passed" check is green; a human reviews and merges the PR.
 
