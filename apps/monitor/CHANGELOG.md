@@ -32,6 +32,8 @@
 
 ### Patch Changes
 
+- Update the load-test image to Node 24.24.0, including the December 2026 Node.js security fixes. Firebase monitor runtimes are managed separately.
+
 - 31a7ca2: Resolve body-parser to patched versions 1.20.9 and 2.4.0 within their existing major lines to fix compressed-request denial of service (CVE-2026-111181).
 - b930831: Raise transitive dependencies with critical Dependabot alerts (elliptic, pbkdf2, sha.js, cipher-base, form-data, proxy-addr, tar, websocket-driver, fast-xml-parser, basic-ftp, handlebars) to fixed versions in `yarn.lock`.
 - eeaa0a1: Remove the domain probe from the ODIS monitor
