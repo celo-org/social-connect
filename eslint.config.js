@@ -15,13 +15,6 @@ module.exports = defineConfig([
         'error',
         { varsIgnorePattern: '^_', argsIgnorePattern: '^_', ignoreRestSiblings: true },
       ],
-      'no-restricted-imports': [
-        'error',
-        {
-          name: 'elliptic',
-          message: 'Only import "elliptic" inline / async',
-        },
-      ],
       '@typescript-eslint/no-require-imports': 'off',
       '@typescript-eslint/no-empty-object-type': 'off',
     },

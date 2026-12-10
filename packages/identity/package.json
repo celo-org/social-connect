@@ -30,16 +30,15 @@
   "dependencies": {
     "@celo/base": "^7.0.0",
     "@celo/utils": "8.0.3",
+    "@noble/curves": "^1.9.1",
     "@types/debug": "^4.1.10",
     "blind-threshold-bls": "npm:@celo/blind-threshold-bls@1.0.0-beta",
     "debug": "^4.1.1",
-    "elliptic": "^6.5.4",
     "fp-ts": "2.1.1",
     "io-ts": "2.0.1",
     "viem": "^2.37.3"
   },
   "devDependencies": {
-    "@types/elliptic": "^6.4.16",
     "jest": "^30.5.2",
     "old-celo-base": "npm:@celo/base@1.5.2",
     "old-celo-identity": "npm:@celo/identity@5.1.0"

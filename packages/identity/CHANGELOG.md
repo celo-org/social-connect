@@ -204,6 +204,7 @@
 - 3ac8121: `@celo/identity` depends on `@celo/utils` 8.0.3 exactly. Its `soliditySha3` makes the identifier hashes, and the rewrite of `soliditySha3` on `@celo/utils`' development branch, not yet released, hashes strings that begin or end with a zero byte differently. A release of it as 8.x would otherwise change those hashes without notice.
 - The package no longer contains the Jest mock `lib/__mocks__/cross-fetch`, which only the package's own tests use.
 - When `queryOdis` gets no answer from ODIS, the `odisFetchError` it throws carries the error from `fetch` as its `cause`. The message is unchanged.
+- DEK signatures are made with `@noble/curves` instead of `elliptic`, which `@celo/identity` no longer depends on. Every key that signed before gives the same signature. A key that is zero after reduction modulo the curve order, such as a key that starts with `0X` or a space, the curve order itself, `''` or `'0x'`, now makes `signWithRawKey`, `getBlindedIdentifierSignature` and `getPnpQuotaStatus` throw `Invalid DEK private key` before a request is sent. Before, the request went out with a signature that matches no DEK and failed with `odisAuthError`. Without a `blindingFactor`, `getObfuscatedIdentifier` seeds the blinding with the key, so a key shorter than 32 characters still fails while blinding, as in 5.x; a longer one throws `Invalid DEK private key` before the request.
 
 ## 5.1.2
 
