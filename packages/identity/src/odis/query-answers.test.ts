@@ -626,6 +626,47 @@ describe('5.x positional calls', () => {
   })
 })
 
+// TypeScript refuses these arguments; plain JavaScript gets what the call makes of them.
+describe('arguments wider than the parameter types', () => {
+  it('make queryOdis post the body to /status, which the Rust combiner answers with 405', async () => {
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response(null, { status: 405 }))
+
+    const error = await rejectionOf(
+      queryOdis(
+        quotaBody,
+        serviceContext,
+        // @ts-expect-error a GET route, which takes no signed body
+        CombinerEndpoint.STATUS,
+        PnpQuotaResponseSchema,
+        { Authorization: 'authorization' },
+      ),
+    )
+
+    expect(fieldsOf(error)).toStrictEqual({
+      code: OdisErrorCode.CLIENT,
+      message: 'Unknown Client Error 405',
+      status: 405,
+    })
+    expect(fetchSpy.mock.calls).toEqual([requestTo(CombinerEndpoint.STATUS, quotaBody)])
+  })
+
+  it('make getPnpQuotaStatus refuse an account that is not an address before it signs or fetches', async () => {
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json(quotaAnswer))
+    const signer = recordingSigner()
+
+    await expect(
+      // @ts-expect-error an account typed string
+      getPnpQuotaStatus('not an address', signer, serviceContext),
+    ).rejects.toStrictEqual(new Error('body.account is not a valid Address'))
+    expect(signer.sign191).not.toHaveBeenCalled()
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+})
+
 // Listeners left on a long-lived signal, such as an app's shutdown signal, pile up until Node
 // prints a MaxListenersExceededWarning. A test cannot see that warning: Jest gives each test
 // file a copy of `process`, which the warnings of the real one never reach. So the test counts

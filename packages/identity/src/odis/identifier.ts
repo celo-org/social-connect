@@ -2,6 +2,7 @@ import { isE164Number } from '@celo/base/lib/phoneNumbers'
 import { soliditySha3 } from '@celo/utils/lib/solidity'
 import { createHash } from 'crypto'
 import debugFactory from 'debug'
+import { Address, Hex } from 'viem'
 import { BlsBlindingClient, WasmBlsBlindingClient } from './bls-blinding-client'
 import { OdisError, OdisErrorCode, throwIfAborted } from './errors'
 import {
@@ -81,11 +82,11 @@ export interface IdentifierHashDetails {
   // plaintext off-chain phone number, twitter handle, email, etc.
   plaintextIdentifier: string
   // identifier obtained after hashing, used for on-chain attestations
-  obfuscatedIdentifier: string
+  obfuscatedIdentifier: Hex
   // unique pepper obtained through ODIS
   pepper: string
   // raw signature from ODIS
-  unblindedSignature?: string
+  unblindedSignature: string
 }
 
 /**
@@ -107,7 +108,7 @@ export interface IdentifierHashDetails {
 export function getObfuscatedIdentifier(
   plaintextIdentifier: string,
   identifierPrefix: IdentifierPrefix,
-  account: string,
+  account: Address,
   signer: AuthSigner,
   context: ServiceContext,
   options?: ObfuscatedIdentifierOptions,
@@ -116,7 +117,7 @@ export function getObfuscatedIdentifier(
 export async function getObfuscatedIdentifier(
   plaintextIdentifier: string,
   identifierPrefix: IdentifierPrefix,
-  account: string,
+  account: Address,
   signer: AuthSigner,
   context: ServiceContext,
   options?: ObfuscatedIdentifierOptions,
@@ -210,7 +211,7 @@ export async function getBlindedIdentifier(
  * @param options Optional `clientVersion`, `sessionID`, `keyVersion`, `signal` and `timeoutMs`
  */
 export function getBlindedIdentifierSignature(
-  account: string,
+  account: Address,
   signer: AuthSigner,
   context: ServiceContext,
   base64BlindedMessage: string,
@@ -218,7 +219,7 @@ export function getBlindedIdentifierSignature(
 ): Promise<string>
 // `extra` holds the arguments past `options` that a 5.x positional call from JavaScript passes.
 export async function getBlindedIdentifierSignature(
-  account: string,
+  account: Address,
   signer: AuthSigner,
   context: ServiceContext,
   base64BlindedMessage: string,
@@ -299,8 +300,10 @@ export const getIdentifierHash = (
   plaintextIdentifier: string,
   identifierPrefix: IdentifierPrefix,
   pepper: string,
-): string => {
-  return baseGetIdentifierHash(sha3, plaintextIdentifier, identifierPrefix, pepper)
+): Hex => {
+  // soliditySha3 answers null only for an empty string, and no value hashed here is empty, so this
+  // is the 0x-prefixed hash.
+  return baseGetIdentifierHash(sha3, plaintextIdentifier, identifierPrefix, pepper) as Hex
 }
 
 /**

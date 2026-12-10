@@ -128,7 +128,7 @@ The most important function is `getObfuscatedIdentifier`, which completes the en
 |------ | ------ | ----------------------- |
 `plaintextIdentifier` | string | plaintext identifier to be obfuscated
 `identifierPrefix`| IdentifierPrefix | you can use a predefined type on the `IdentifierPrefix` enum or you can cast an arbitrary string
-`account` | string | account making the ODIS query that quota will be deducted from, see [Rate Limit](#rate-limit)
+`account` | Address (viem) | account making the ODIS query that quota will be deducted from, see [Rate Limit](#rate-limit)
 `signer` | AuthSigner | object describing the authentication method and providing authentication key, see [Authentication](#authentication)
 `context` | ServiceContext | object providing the ODIS context, see [Service Context](#service-context)
 `options` (optional) | ObfuscatedIdentifierOptions | object holding the optional settings below
@@ -153,7 +153,7 @@ Every field is optional.
 ```typescript
 interface IdentifierHashDetails {
   plaintextIdentifier: string
-  obfuscatedIdentifier: string
+  obfuscatedIdentifier: Hex
   pepper: string
   unblindedSignature: string
 }
@@ -173,7 +173,7 @@ await OdisUtils.Identifier.getObfuscatedIdentifier(
 )
 // {
 //   plaintextIdentifier: '+12345678910',
-//   obfuscatedIdentifier: 'c1fbb1429e94f4...3f1a',
+//   obfuscatedIdentifier: '0xc1fbb1429e94f4...3f1a',
 //   pepper: '123abc',
 //   unblindedSignature: '9as8duf98as...df80u'
 // }

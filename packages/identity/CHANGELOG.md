@@ -83,6 +83,14 @@
 
   TypeScript refuses the 5.x positional calls at compile time, except `queryOdis(body, context, endpoint, responseSchema, headers, abortController)`: an `AbortController` has a `signal` field, so it passes for `OdisQueryOptions`, and the call throws the `TypeError` when it runs.
 
+- The types of accounts, identifiers and endpoints are narrower. The checks at run time do not change.
+
+  - Accounts are viem's `Address`, `` `0x${string}` ``: the `account` parameter of `getObfuscatedIdentifier`, `getBlindedIdentifierSignature` and `getPnpQuotaStatus`, and the `account` field of `SignMessageRequest` and `PnpQuotaRequest`. An account typed `string`, such as `@celo/base`'s `Address`, no longer compiles; narrow it with viem's `isAddress` or cast it.
+  - `IdentifierHashDetails.obfuscatedIdentifier` and the result of `OdisUtils.Identifier.getIdentifierHash` are viem's `Hex`, so they go into a viem contract call without a cast. The `getIdentifierHash` of `@celo/identity/lib/odis/identifier-hash`, which takes the hash function first, still returns `string`.
+  - `IdentifierHashDetails.unblindedSignature` is a `string`, no longer optional: `getObfuscatedIdentifier` always sets it.
+  - `queryOdis` takes only the two endpoints it can post a signed PNP request to: its `endpoint` parameter has the type `OdisQueryEndpoint`, `CombinerEndpoint.PNP_QUOTA | CombinerEndpoint.PNP_SIGN`, exported next to `CombinerEndpoint`. `/status` answers only GET, so a query to it could only fail.
+  - `CombinerEndpoint.METRICS` is gone; `queryOdis` could not query it either. `CombinerEndpoint.STATUS` stays, for building the `/status` URL.
+
 - 2267c17: `@celo/identity` holds the identifier prefixes and the identifier hash, and does not depend on `@celo/odis-identifiers`, which gets no further releases. Import `IdentifierPrefix`, `getPrefixedIdentifier`, `getIdentifierHash` and `PEPPER_SEPARATOR` from `@celo/identity` as `OdisUtils.Identifier.<name>`, or from the deep path `@celo/identity/lib/odis/identifier`.
 
   `getIdentifierHash` in `@celo/identity` takes `(plaintextIdentifier, identifierPrefix, pepper)` and supplies the hash function, `soliditySha3`, itself. The function of the same name in `@celo/odis-identifiers` takes the hash function as its first parameter.

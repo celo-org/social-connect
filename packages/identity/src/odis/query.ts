@@ -6,7 +6,7 @@ import { ErrorMessages, OdisError, OdisErrorCode, throwIfAborted } from './error
 import { checkOptions, DEFAULT_TIMEOUT_MS, OdisQueryOptions } from './options'
 import {
   AuthenticationMethod,
-  CombinerEndpoint,
+  OdisQueryEndpoint,
   OdisRequest,
   OdisRequestHeader,
   OdisResponse,
@@ -117,7 +117,7 @@ const RETRIED_CODES: ReadonlySet<OdisErrorCode> = new Set([
  *
  * @param body OdisRequest to send in the body of the HTTP request.
  * @param context Contains service URL and public to determine which instance to contact.
- * @param endpoint Endpoint to query
+ * @param endpoint The PNP endpoint to post to, `CombinerEndpoint.PNP_QUOTA` or `CombinerEndpoint.PNP_SIGN`
  * @param responseSchema io-ts schema to ensure type safety of responses
  * @param headers custom request headers corresponding to the type of OdisRequest (keyVersion, Authentication, etc.)
  * @param options Optional `signal` that aborts the call, and `timeoutMs` for each attempt
@@ -125,7 +125,7 @@ const RETRIED_CODES: ReadonlySet<OdisErrorCode> = new Set([
 export function queryOdis<R extends OdisRequest>(
   body: R,
   context: ServiceContext,
-  endpoint: CombinerEndpoint,
+  endpoint: OdisQueryEndpoint,
   responseSchema: t.Type<OdisResponse<R>, OdisResponse<R>, unknown>,
   headers: OdisRequestHeader<R>,
   options?: OdisQueryOptions,
@@ -134,7 +134,7 @@ export function queryOdis<R extends OdisRequest>(
 export async function queryOdis<R extends OdisRequest>(
   body: R,
   context: ServiceContext,
-  endpoint: CombinerEndpoint,
+  endpoint: OdisQueryEndpoint,
   responseSchema: t.Type<OdisResponse<R>, OdisResponse<R>, unknown>,
   headers: OdisRequestHeader<R>,
   options?: OdisQueryOptions,

@@ -6,7 +6,6 @@ import {
   createPublicClient,
   createWalletClient,
   getContract,
-  Hex,
   http,
   parseEther,
   PrivateKeyAccount,
@@ -73,7 +72,7 @@ class ASv2 {
     })
 
     await federatedAttestations.write.registerAttestationAsIssuer(
-      [obfuscatedIdentifier as Hex, account, attestationIssuedTime],
+      [obfuscatedIdentifier, account, attestationIssuedTime],
       { chain: this.walletClient.chain, account: this.issuer },
     )
   }
@@ -93,7 +92,7 @@ class ASv2 {
       abi: federatedAttestationsABI,
       functionName: 'lookupAttestations',
       address: FEDERATED_ATTESTATIONS_ADDRESS,
-      args: [obfuscatedIdentifier as Hex, [this.issuer.address]],
+      args: [obfuscatedIdentifier, [this.issuer.address]],
     })
 
     return accounts

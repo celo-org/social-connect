@@ -150,7 +150,7 @@ The following steps use the  [Viem](https://viem.sh) to quickly set you up to pl
         address: FEDERATED_ATTESTATIONS_ADDRESS,
         abi: federatedAttestationsABI,
         functionName: "registerAttestationAsIssuer",
-        args: [obfuscatedIdentifier as Hex, userAccountAddress, attestationVerifiedTime],
+        args: [obfuscatedIdentifier, userAccountAddress, attestationVerifiedTime],
     });
     ```
 
@@ -161,7 +161,7 @@ The following steps use the  [Viem](https://viem.sh) to quickly set you up to pl
         address: FEDERATED_ATTESTATIONS_ADDRESS,
         abi: federatedAttestationsABI,
         functionName: "lookupAttestations",
-        args: [obfuscatedIdentifier as Hex, [issuerAddress]],
+        args: [obfuscatedIdentifier, [issuerAddress]],
     });
 
     console.log(accounts);
@@ -232,7 +232,7 @@ await viemClient.writeContract({
   address: FEDERATED_ATTESTATIONS_ADDRESS,
   abi: federatedAttestationsABI,
   functionName: "registerAttestationAsIssuer",
-  args: [obfuscatedIdentifier as Hex, userAccountAddress, attestationVerifiedTime],
+  args: [obfuscatedIdentifier, userAccountAddress, attestationVerifiedTime],
 });
 ```
 
@@ -253,7 +253,7 @@ const [countsPerIssuer, accounts] = await viemClient.readContract({
   abi: federatedAttestationsABI,
   functionName: "lookupAttestations",
   // only trust attestations from issuers you control or whitelist
-  args: [obfuscatedIdentifier as Hex, [issuerAddress]],
+  args: [obfuscatedIdentifier, [issuerAddress]],
 });
 
 // accounts[0] is the on-chain address linked to this Twitter user ID

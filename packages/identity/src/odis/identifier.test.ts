@@ -1,3 +1,4 @@
+import { Hex } from 'viem'
 import { WasmBlsBlindingClient } from './bls-blinding-client'
 import {
   getBlindedIdentifier,
@@ -137,6 +138,30 @@ describe(getObfuscatedIdentifier, () => {
       expect(obfuscatedIdentifierDetails.pepper).toEqual(expectedPepper)
       expect(fetchSpy.mock.calls).toEqual([signRequest(twitterRequestBody)])
     })
+  })
+
+  // TypeScript refuses an account typed string; plain JavaScript sends it as it is.
+  it('takes an Address account and answers a Hex obfuscatedIdentifier and the signature', async () => {
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json(signatureAnswer))
+    const account: string = mockAccount
+
+    const details = await getObfuscatedIdentifier(
+      mockOffchainIdentifier,
+      IdentifierPrefix.TWITTER,
+      // @ts-expect-error an account typed string
+      account,
+      authSigner,
+      serviceContext,
+    )
+
+    // These compile only while the fields are typed `Hex` and `string`, not `string | undefined`.
+    const obfuscatedIdentifier: Hex = details.obfuscatedIdentifier
+    const unblindedSignature: string = details.unblindedSignature
+    expect(obfuscatedIdentifier).toMatch(/^0x[0-9a-f]{64}$/)
+    expect(unblindedSignature).toBe(signatureAnswer.signature)
+    expect(fetchSpy.mock.calls).toEqual([signRequest(twitterRequestBody)])
   })
 
   it('Throws quota error', async () => {

@@ -13,7 +13,7 @@ import { normalizeAddressWith0x } from '@celo/utils/lib/address'
 import threshold_bls from 'blind-threshold-bls'
 import { randomBytes } from 'crypto'
 import fetch from 'node-fetch'
-import { Hex } from 'viem'
+import { Address, Hex } from 'viem'
 import {
   getAccountsContract,
   getCUSDContract,
@@ -125,7 +125,11 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
 
     it(`Should reject to throw ${ErrorMessages.ODIS_INPUT_ERROR} with invalid address`, async () => {
       await expect(
-        OdisUtils.Quota.getPnpQuotaStatus('not an address', dekAuthSigner(0), SERVICE_CONTEXT),
+        OdisUtils.Quota.getPnpQuotaStatus(
+          'not an address' as Address,
+          dekAuthSigner(0),
+          SERVICE_CONTEXT,
+        ),
       ).rejects.toThrow(ErrorMessages.ODIS_INPUT_ERROR)
     })
 
@@ -333,7 +337,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
         threshold_bls.verify(
           Buffer.from(SERVICE_CONTEXT.odisPubKey, 'base64'),
           Buffer.from(PHONE_NUMBER),
-          Buffer.from(res.unblindedSignature!, 'base64'),
+          Buffer.from(res.unblindedSignature, 'base64'),
         )
         const quotaRes = await OdisUtils.Quota.getPnpQuotaStatus(
           ACCOUNT_ADDRESS,
@@ -355,7 +359,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
         threshold_bls.verify(
           Buffer.from(SERVICE_CONTEXT.odisPubKey, 'base64'),
           Buffer.from(PHONE_NUMBER),
-          Buffer.from(res.unblindedSignature!, 'base64'),
+          Buffer.from(res.unblindedSignature, 'base64'),
         )
         const quotaRes = await OdisUtils.Quota.getPnpQuotaStatus(
           ACCOUNT_ADDRESS,
@@ -380,7 +384,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
       threshold_bls.verify(
         Buffer.from(SERVICE_CONTEXT.odisPubKey, 'base64'),
         Buffer.from(PHONE_NUMBER),
-        Buffer.from(res.unblindedSignature!, 'base64'),
+        Buffer.from(res.unblindedSignature, 'base64'),
       )
     })
 
@@ -396,7 +400,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
       threshold_bls.verify(
         Buffer.from(SERVICE_CONTEXT.odisPubKey, 'base64'),
         Buffer.from(PHONE_NUMBER),
-        Buffer.from(res.unblindedSignature!, 'base64'),
+        Buffer.from(res.unblindedSignature, 'base64'),
       )
     })
 
@@ -418,7 +422,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
         OdisUtils.Identifier.getObfuscatedIdentifier(
           PHONE_NUMBER,
           IdentifierPrefix.PHONE_NUMBER,
-          'not an address',
+          'not an address' as Address,
           dekAuthSigner(0),
           SERVICE_CONTEXT,
           { keyVersion: 1 },
