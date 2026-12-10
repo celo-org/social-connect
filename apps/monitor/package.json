@@ -41,7 +41,7 @@
     "esbuild-wasm": "^0.28.2",
     "firebase-tools": "^14.15.2",
     "ts-node": "^10.9.1",
-    "typescript": "^5.3.3"
+    "typescript": "~6.0.3"
   },
   "engines": {
     "node": "24"
