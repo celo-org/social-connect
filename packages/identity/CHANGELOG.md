@@ -6,6 +6,28 @@
 
 - `@celo/identity` queries ODIS with the runtime's global `fetch`, which Node 18 and later, browsers and React Native provide, and no longer depends on `cross-fetch`. When a request fails before an answer arrives, the text after `odisFetchError: ` is the runtime's error, such as `TypeError: fetch failed` in Node. Tests that stub ODIS by mocking the `cross-fetch` module no longer intercept anything: unless they stub the global `fetch`, their requests reach the real ODIS and spend quota.
 
+- `OdisUtils.Query` exports `OdisError` and the enum `OdisErrorCode`. A failed exchange with ODIS throws an `OdisError`: its `code` says what failed, its `status` holds the HTTP status when the code comes from the status or is `RESPONSE`, and its `cause` holds the underlying error, such as the error `fetch` threw or the JSON parser's error. Its `name` is `OdisError`, so `String(error)` starts with `OdisError: `. The codes and their messages:
+
+  - `QUOTA`: status 403, `odisQuotaError`.
+  - `RATE_LIMIT`: status 429, `odisRateLimitError`.
+  - `BAD_INPUT`: status 400, `odisBadInputError`.
+  - `AUTH`: status 401, `odisAuthError`.
+  - `CLIENT`: any other 4xx status, `Unknown Client Error <status>`.
+  - `SERVER`: a 5xx or any other status outside 2xx, `Unknown failure <status>`.
+  - `RESPONSE`: a 2xx answer that is not JSON or does not match the response schema, `odisResponseError`.
+  - `FETCH`: sending the request or reading the answer failed, `odisFetchError: ` followed by the runtime's error.
+  - `ABORTED`: the caller aborted through `abortController`, `odisFetchError: ` followed by the runtime's error.
+  - `REFUSED`: `getBlindedIdentifierSignature` or `getPnpQuotaStatus` got an answer with `success: false`; the message is the answer's `error`.
+
+  The messages are those 5.x throws, and `ErrorMessages` keeps its values, so code that compares or matches the message keeps working. The text after `odisFetchError: ` is the runtime's own and not part of the contract. Retries go by the code: `FETCH`, `SERVER` and `RESPONSE` are tried three times, the others once.
+
+  What is thrown changes in four cases:
+
+  - A 2xx answer whose body fails while it is read throws `odisFetchError: ` followed by the runtime's error, with code `FETCH`. 5.x let the read error through, in Node node-fetch's `Invalid response body while trying to fetch <url>: ...`.
+  - A 2xx answer whose body is empty or not JSON throws `odisResponseError`. 5.x let the parser's own error through, in Node node-fetch's `invalid json response body at <url> reason: ...`.
+  - An abort through `abortController` ends the call at once with code `ABORTED`. 5.x retried it twice before it threw `odisFetchError`.
+  - For an answer with `success: false`, `getBlindedIdentifierSignature` and `getPnpQuotaStatus` throw an `OdisError` with code `REFUSED` and no `status`, where 5.x threw a plain `Error` with the same message. `queryOdis` still returns such an answer.
+
 - 2267c17: `@celo/identity` holds the identifier prefixes and the identifier hash, and does not depend on `@celo/odis-identifiers`, which gets no further releases. Import `IdentifierPrefix`, `getPrefixedIdentifier`, `getIdentifierHash` and `PEPPER_SEPARATOR` from `@celo/identity` as `OdisUtils.Identifier.<name>`, or from the deep path `@celo/identity/lib/odis/identifier`.
 
   `getIdentifierHash` in `@celo/identity` takes `(plaintextIdentifier, identifierPrefix, pepper)` and supplies the hash function, `soliditySha3`, itself. The function of the same name in `@celo/odis-identifiers` takes the hash function as its first parameter.

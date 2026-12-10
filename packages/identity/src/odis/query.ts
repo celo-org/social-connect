@@ -1,8 +1,8 @@
-import { selectiveRetryAsyncWithBackOff } from '@celo/base/lib/async'
 import debugFactory from 'debug'
 import { isLeft } from 'fp-ts/lib/Either'
 import * as t from 'io-ts'
 import { Address, Hex, isAddress, SignableMessage } from 'viem'
+import { OdisError, OdisErrorCode } from './errors'
 import {
   AuthenticationMethod,
   CombinerEndpoint,
@@ -31,7 +31,7 @@ export interface EncryptionKeySigner {
 export type AuthSigner = WalletKeySigner | EncryptionKeySigner
 
 // Re-export types and aliases to maintain backwards compatibility.
-export { AuthenticationMethod, signWithRawKey }
+export { AuthenticationMethod, OdisError, OdisErrorCode, signWithRawKey }
 export type { OdisRequest }
 
 export enum ErrorMessages {
@@ -99,8 +99,25 @@ export async function getOdisPnpRequestAuth(
   throw new Error('AuthenticationMethod not supported')
 }
 
+// Three attempts in all: the delays before the second and the third.
+const RETRY_DELAYS_MS = [100, 150]
+
+// Failures that may not happen again on another attempt. A 4xx answer would come back the same,
+// and an abort is what the caller asked for.
+const RETRIED_CODES: ReadonlySet<OdisErrorCode> = new Set([
+  OdisErrorCode.FETCH,
+  OdisErrorCode.SERVER,
+  OdisErrorCode.RESPONSE,
+  OdisErrorCode.TIMEOUT,
+])
+
 /**
  * Send any OdisRequest to the specified CombinerEndpoint for the given ServiceContext
+ *
+ * @remarks
+ * Returns the checked answer, including one with `success: false`. Otherwise throws an `OdisError`
+ * whose `code` says what failed. A request that gets no answer, a 5xx or a 2xx answer that does
+ * not match the response schema is tried up to three times.
  *
  * @param body OdisRequest to send in the body of the HTTP request.
  * @param context Contains service URL and public to determine which instance to contact.
@@ -118,65 +135,115 @@ export async function queryOdis<R extends OdisRequest>(
 ): Promise<OdisResponse<R>> {
   debug(`Posting to ${endpoint}`)
 
-  const dontRetry = [
-    ErrorMessages.ODIS_QUOTA_ERROR,
-    ErrorMessages.ODIS_RATE_LIMIT_ERROR,
-    ErrorMessages.ODIS_AUTH_ERROR,
-    ErrorMessages.ODIS_INPUT_ERROR,
-    ErrorMessages.ODIS_CLIENT_ERROR,
-  ]
-
-  return selectiveRetryAsyncWithBackOff(
-    async () => {
-      let res: Response
-      try {
-        res = await fetch(context.odisUrl + endpoint, {
-          method: 'POST',
-          headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            ...headers,
-          },
-          body: JSON.stringify(body),
-          signal: abortController?.signal,
-        })
-      } catch (error) {
-        throw new Error(`${ErrorMessages.ODIS_FETCH_ERROR}: ${error}`, { cause: error })
-      }
-
-      if (res.ok) {
-        debug('Response ok. Parsing.')
-        const response = await res.json()
-
-        // Verify that the response is the type we expected, then return it.
-        const decoding = responseSchema.decode(response)
-        if (isLeft(decoding)) {
-          throw new Error(ErrorMessages.ODIS_RESPONSE_ERROR)
-        }
-        return decoding.right
-      }
-
-      debug(`Response not okay. Status ${res.status}`)
-
-      switch (res.status) {
-        case 403:
-          throw new Error(ErrorMessages.ODIS_QUOTA_ERROR)
-        case 429:
-          throw new Error(ErrorMessages.ODIS_RATE_LIMIT_ERROR)
-        case 400:
-          throw new Error(ErrorMessages.ODIS_INPUT_ERROR)
-        case 401:
-          throw new Error(ErrorMessages.ODIS_AUTH_ERROR)
-        default:
-          if (res.status >= 400 && res.status < 500) {
-            // Don't retry error codes in 400s
-            throw new Error(`${ErrorMessages.ODIS_CLIENT_ERROR} ${res.status}`)
-          }
-          throw new Error(`Unknown failure ${res.status}`)
-      }
+  // Every attempt sends the same body and headers. Signers charge a blinded query once per
+  // account, so a retried sign request is not charged twice.
+  const url = context.odisUrl + endpoint
+  const request: RequestInit = {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      ...headers,
     },
-    3,
-    dontRetry,
-    [],
-  )
+    body: JSON.stringify(body),
+    signal: abortController?.signal,
+  }
+
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await queryOdisOnce(url, request, responseSchema, abortController)
+    } catch (error) {
+      const delay = RETRY_DELAYS_MS[attempt]
+      if (!(error instanceof OdisError) || !RETRIED_CODES.has(error.code) || delay === undefined) {
+        throw error
+      }
+      debug(`Attempt ${attempt + 1} failed with ${error.code}, retrying in ${delay} ms`)
+      await sleep(delay)
+    }
+  }
+}
+
+async function queryOdisOnce<R extends OdisRequest>(
+  url: string,
+  request: RequestInit,
+  responseSchema: t.Type<OdisResponse<R>, OdisResponse<R>, unknown>,
+  abortController: AbortController | undefined,
+): Promise<OdisResponse<R>> {
+  let res: Response
+  try {
+    res = await fetch(url, request)
+  } catch (error) {
+    throw fetchError(error, abortController)
+  }
+
+  if (!res.ok) {
+    debug(`Response not okay. Status ${res.status}`)
+    // Release the connection for the next attempt.
+    try {
+      await res.body?.cancel()
+    } catch {
+      // The status is what the caller needs to know; a body that fails to cancel changes nothing.
+    }
+    throw statusError(res.status)
+  }
+
+  let text: string
+  try {
+    text = await res.text()
+  } catch (error) {
+    throw fetchError(error, abortController)
+  }
+
+  debug('Response ok. Parsing.')
+  let answer: unknown
+  try {
+    answer = JSON.parse(text)
+  } catch (error) {
+    throw new OdisError(OdisErrorCode.RESPONSE, ErrorMessages.ODIS_RESPONSE_ERROR, {
+      status: res.status,
+      cause: error,
+    })
+  }
+  const decoding = responseSchema.decode(answer)
+  if (isLeft(decoding)) {
+    throw new OdisError(OdisErrorCode.RESPONSE, ErrorMessages.ODIS_RESPONSE_ERROR, {
+      status: res.status,
+    })
+  }
+  return decoding.right
+}
+
+// A request or body read that failed without an answer. Only the caller's own signal tells an
+// abort apart: React Native rejects an aborted fetch with a plain `TypeError`.
+function fetchError(error: unknown, abortController: AbortController | undefined): OdisError {
+  const code = abortController?.signal.aborted ? OdisErrorCode.ABORTED : OdisErrorCode.FETCH
+  return new OdisError(code, `${ErrorMessages.ODIS_FETCH_ERROR}: ${String(error)}`, {
+    cause: error,
+  })
+}
+
+function statusError(status: number): OdisError {
+  switch (status) {
+    case 400:
+      return new OdisError(OdisErrorCode.BAD_INPUT, ErrorMessages.ODIS_INPUT_ERROR, { status })
+    case 401:
+      return new OdisError(OdisErrorCode.AUTH, ErrorMessages.ODIS_AUTH_ERROR, { status })
+    case 403:
+      return new OdisError(OdisErrorCode.QUOTA, ErrorMessages.ODIS_QUOTA_ERROR, { status })
+    case 429:
+      return new OdisError(OdisErrorCode.RATE_LIMIT, ErrorMessages.ODIS_RATE_LIMIT_ERROR, {
+        status,
+      })
+    default:
+      if (status >= 400 && status < 500) {
+        return new OdisError(OdisErrorCode.CLIENT, `${ErrorMessages.ODIS_CLIENT_ERROR} ${status}`, {
+          status,
+        })
+      }
+      return new OdisError(OdisErrorCode.SERVER, `Unknown failure ${status}`, { status })
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }

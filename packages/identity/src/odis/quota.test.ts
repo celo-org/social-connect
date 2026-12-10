@@ -1,5 +1,11 @@
 import { AuthenticationMethod, CombinerEndpoint } from './protocol'
-import { EncryptionKeySigner, ErrorMessages, ServiceContext } from './query'
+import {
+  EncryptionKeySigner,
+  ErrorMessages,
+  OdisError,
+  OdisErrorCode,
+  ServiceContext,
+} from './query'
 import { getPnpQuotaStatus, PnpClientQuotaStatus } from './quota'
 
 const mockAccount = '0x0000000000000000000000000000000000007E57'
@@ -51,15 +57,37 @@ describe(getPnpQuotaStatus, () => {
     expect(fetchSpy.mock.calls).toEqual([quotaRequest])
   })
 
-  it('throws quota error on failure response', async () => {
+  it('throws REFUSED with the error of a failure response', async () => {
+    const error = 'CELO_ODIS_WARN_03 QUOTA Requester exceeded service query quota'
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json({ success: false, version: '', error }))
+
+    const rejection = await getPnpQuotaStatus(mockAccount, authSigner, serviceContext).catch(
+      (reason: unknown) => reason,
+    )
+
+    expect(rejection).toBeInstanceOf(OdisError)
+    expect(rejection).toMatchObject({ code: OdisErrorCode.REFUSED, message: error })
+    expect(rejection).not.toHaveProperty('status')
+    expect(fetchSpy.mock.calls).toEqual([quotaRequest])
+  })
+
+  it('throws RESPONSE for a failure response without an error, after three requests', async () => {
     const fetchSpy = jest
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async () => Response.json({ success: false, version: '' }))
 
-    // The answer has no `error`, so it fails the answer check, which is retried twice.
-    await expect(getPnpQuotaStatus(mockAccount, authSigner, serviceContext)).rejects.toThrow(
-      new Error(ErrorMessages.ODIS_RESPONSE_ERROR),
+    const rejection = await getPnpQuotaStatus(mockAccount, authSigner, serviceContext).catch(
+      (reason: unknown) => reason,
     )
+
+    expect(rejection).toBeInstanceOf(OdisError)
+    expect(rejection).toMatchObject({
+      code: OdisErrorCode.RESPONSE,
+      message: ErrorMessages.ODIS_RESPONSE_ERROR,
+      status: 200,
+    })
     expect(fetchSpy.mock.calls).toEqual([quotaRequest, quotaRequest, quotaRequest])
   })
 })
