@@ -1,3 +1,4 @@
+import { Address } from 'viem'
 import { KEY_VERSION_HEADER } from './constants'
 
 export enum AuthenticationMethod {
@@ -7,7 +8,7 @@ export enum AuthenticationMethod {
 
 export interface SignMessageRequest {
   /** Celo account address. Query is charged against this account's quota. */
-  account: string
+  account: Address
   /** Query message. A blinded elliptic curve point encoded in base64. */
   blindedQueryPhoneNumber: string
   /** Authentication method to use for verifying the signature in the Authorization header */
@@ -19,7 +20,7 @@ export interface SignMessageRequest {
 }
 
 export interface PnpQuotaRequest {
-  account: string
+  account: Address
   /** Authentication method to use for verifying the signature in the Authorization header */
   authenticationMethod?: string
   /** Client-specified session ID for the request. */

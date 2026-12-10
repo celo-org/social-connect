@@ -7,9 +7,10 @@ import {
 } from '@celo/identity'
 import { privateKeyToAddress } from '@celo/utils/lib/address'
 import { serializeSignature, signMessage } from '@celo/utils/lib/signatureUtils'
+import { Address } from 'viem'
 
 export function getPnpQuotaRequest(
-  account: string,
+  account: Address,
   authenticationMethod?: string,
 ): PnpQuotaRequest {
   return {
@@ -20,7 +21,7 @@ export function getPnpQuotaRequest(
 }
 
 export function getPnpSignRequest(
-  account: string,
+  account: Address,
   blindedQueryPhoneNumber: string,
   authenticationMethod?: string,
 ): SignMessageRequest {

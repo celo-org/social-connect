@@ -1,4 +1,4 @@
-import { Address } from '@celo/base'
+import { Address } from 'viem'
 import { OdisError, OdisErrorCode, throwIfAborted } from './errors'
 import { checkOptions, PnpQuotaOptions } from './options'
 import { CombinerEndpoint, PnpQuotaRequest, PnpQuotaResponseSchema } from './protocol'
