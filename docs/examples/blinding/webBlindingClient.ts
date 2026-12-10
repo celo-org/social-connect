@@ -22,7 +22,7 @@ export class WebBlsBlindingClient implements BlsBlindingClient {
     await thresholdBls.init('/blind_threshold_bls_bg.wasm')
   }
 
-  async blindMessage(base64PhoneNumber: string, seed?: Buffer): Promise<string> {
+  async blindMessage(base64PhoneNumber: string, seed?: Uint8Array): Promise<string> {
     const userSeed = seed ?? randomBytes(32)
     if (!seed) {
       console.warn(

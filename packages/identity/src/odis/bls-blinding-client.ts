@@ -1,7 +1,7 @@
 import { randomBytes } from 'crypto'
 
 export interface BlsBlindingClient {
-  blindMessage: (base64PhoneNumber: string, seed?: Buffer) => Promise<string>
+  blindMessage: (base64PhoneNumber: string, seed?: Uint8Array) => Promise<string>
   unblindAndVerifyMessage: (blindedMessage: string) => Promise<string>
 }
 
@@ -38,7 +38,7 @@ export class WasmBlsBlindingClient implements BlsBlindingClient {
     }
   }
 
-  async blindMessage(base64PhoneNumber: string, seed?: Buffer): Promise<string> {
+  async blindMessage(base64PhoneNumber: string, seed?: Uint8Array): Promise<string> {
     const userSeed = seed ?? randomBytes(32)
     if (!seed) {
       console.warn(

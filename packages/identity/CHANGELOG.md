@@ -91,6 +91,15 @@
   - `queryOdis` takes only the two endpoints it can post a signed PNP request to: its `endpoint` parameter has the type `OdisQueryEndpoint`, `CombinerEndpoint.PNP_QUOTA | CombinerEndpoint.PNP_SIGN`, exported next to `CombinerEndpoint`. `/status` answers only GET, so a query to it could only fail.
   - `CombinerEndpoint.METRICS` is gone; `queryOdis` could not query it either. `CombinerEndpoint.STATUS` stays, for building the `/status` URL.
 
+- Public parameters take a `Uint8Array` where they took Node's `Buffer`, so no declaration of `@celo/identity` names `Buffer`, a type that browsers and React Native lack:
+
+  - `seed` in `BlsBlindingClient.blindMessage(base64PhoneNumber, seed?)`.
+  - `seed` in `WasmBlsBlindingClient.blindMessage(base64PhoneNumber, seed?)`.
+  - `seed` in `getBlindedIdentifier(plaintextIdentifier, identifierPrefix, blsBlindingClient, seed?)`.
+  - `sigBuf` in `getPepperFromThresholdSignature(sigBuf)`.
+
+  A `Buffer` is a `Uint8Array`, so code that passes one needs no change. A blinding client of your own that types its seed as `Buffer` no longer compiles: a class that implements `BlsBlindingClient` fails with TS2416, an object typed `BlsBlindingClient` with TS2322. Type the seed as `Uint8Array`. `getBlindedIdentifier` hands the client the seed it got, so the client can get a plain `Uint8Array` without Buffer's methods; where it needs them, convert the seed with `Buffer.from(seed)`.
+
 - 2267c17: `@celo/identity` holds the identifier prefixes and the identifier hash, and does not depend on `@celo/odis-identifiers`, which gets no further releases. Import `IdentifierPrefix`, `getPrefixedIdentifier`, `getIdentifierHash` and `PEPPER_SEPARATOR` from `@celo/identity` as `OdisUtils.Identifier.<name>`, or from the deep path `@celo/identity/lib/odis/identifier`.
 
   `getIdentifierHash` in `@celo/identity` takes `(plaintextIdentifier, identifierPrefix, pepper)` and supplies the hash function, `soliditySha3`, itself. The function of the same name in `@celo/odis-identifiers` takes the hash function as its first parameter.
