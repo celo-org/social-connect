@@ -8,7 +8,14 @@ import {
   IdentifierPrefix,
 } from './identifier'
 import { CombinerEndpoint } from './protocol'
-import { AuthenticationMethod, EncryptionKeySigner, ErrorMessages, ServiceContext } from './query'
+import {
+  AuthenticationMethod,
+  EncryptionKeySigner,
+  ErrorMessages,
+  OdisError,
+  OdisErrorCode,
+  ServiceContext,
+} from './query'
 
 jest.mock('./bls-blinding-client', () => {
   class WasmBlsBlindingClient {
@@ -167,7 +174,7 @@ describe(getObfuscatedIdentifier, () => {
 
   it('keeps the fetch error as the cause of odisFetchError', async () => {
     const fetchError = new TypeError('fetch failed')
-    jest.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(async () => {
       throw fetchError
     })
 
@@ -179,9 +186,16 @@ describe(getObfuscatedIdentifier, () => {
       serviceContext,
     ).catch((error) => error)
 
-    expect(rejection).toBeInstanceOf(Error)
+    expect(rejection).toBeInstanceOf(OdisError)
+    expect(rejection.code).toBe(OdisErrorCode.FETCH)
     expect(rejection.message).toBe(`${ErrorMessages.ODIS_FETCH_ERROR}: ${fetchError}`)
     expect(rejection.cause).toBe(fetchError)
+    expect(rejection).not.toHaveProperty('status')
+    expect(fetchSpy.mock.calls).toEqual([
+      signRequest(twitterRequestBody),
+      signRequest(twitterRequestBody),
+      signRequest(twitterRequestBody),
+    ])
   })
 
   describe('for a phone number', () => {

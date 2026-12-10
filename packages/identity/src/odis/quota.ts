@@ -1,4 +1,5 @@
 import { Address } from '@celo/base'
+import { OdisError, OdisErrorCode } from './errors'
 import { CombinerEndpoint, PnpQuotaRequest, PnpQuotaResponseSchema } from './protocol'
 import { AuthSigner, getOdisPnpRequestAuth, queryOdis, ServiceContext } from './query'
 
@@ -56,5 +57,5 @@ export async function getPnpQuotaStatus(
     }
   }
 
-  throw new Error(response.error)
+  throw new OdisError(OdisErrorCode.REFUSED, response.error)
 }

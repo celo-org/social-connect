@@ -3,6 +3,7 @@ import { soliditySha3 } from '@celo/utils/lib/solidity'
 import { createHash } from 'crypto'
 import debugFactory from 'debug'
 import { BlsBlindingClient, WasmBlsBlindingClient } from './bls-blinding-client'
+import { OdisError, OdisErrorCode } from './errors'
 import {
   IdentifierPrefix,
   PEPPER_SEPARATOR,
@@ -235,7 +236,7 @@ export async function getBlindedIdentifierSignature(
   )
 
   if (!response.success) {
-    throw new Error(response.error)
+    throw new OdisError(OdisErrorCode.REFUSED, response.error)
   }
 
   return response.signature
