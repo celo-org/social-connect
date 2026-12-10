@@ -126,7 +126,7 @@ class ASv2 {
         odisPaymentsContract.address,
       ])
       console.log('current allowance:', currentAllowance.toString())
-      let enoughAllowance: boolean = false
+      let enoughAllowance: boolean
 
       const ONE_CENT_CUSD_WEI = parseEther('0.01')
 
