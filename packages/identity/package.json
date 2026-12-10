@@ -20,7 +20,6 @@
   "scripts": {
     "build": "yarn run --top-level tsc --build .",
     "clean": "yarn run --top-level tsc --build . --clean",
-    "docs": "typedoc",
     "test": "yarn jest --runInBand --testPathIgnorePatterns src/odis/identifier-backwards-compatibility.test.ts",
     "test:backwards-compatibility": "yarn jest src/odis/identifier-backwards-compatibility.test.ts",
     "lint": "yarn run --top-level eslint .",

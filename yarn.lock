@@ -656,9 +656,7 @@ __metadata:
     esbuild-wasm: "npm:^0.28.2"
     firebase-admin: "npm:^13.5.0"
     firebase-functions: "npm:^6.4.0"
-    firebase-functions-test: "npm:^3.4.1"
     firebase-tools: "npm:^14.15.2"
-    jest: "npm:^29.7.0"
     ts-node: "npm:^10.9.1"
     typescript: "npm:^5.3.3"
     viem: "npm:^2.21.54"
@@ -2980,13 +2978,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/lodash@npm:^4.14.104":
-  version: 4.17.28
-  resolution: "@types/lodash@npm:4.17.28"
-  checksum: 10/8164e097e5439a891ce126de06aa917c40f7758902394d780ea9fac66c5d383dda70e79182cf682d0842dc6cc5f22aee3539fe813df2a368d25cc2944038c90d
-  languageName: node
-  linkType: hard
-
 "@types/long@npm:^4.0.0":
   version: 4.0.2
   resolution: "@types/long@npm:4.0.2"
@@ -3070,16 +3061,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/prompt@npm:^1.1.9":
-  version: 1.1.9
-  resolution: "@types/prompt@npm:1.1.9"
-  dependencies:
-    "@types/node": "npm:*"
-    "@types/revalidator": "npm:*"
-  checksum: 10/61c24649f0c9ed2394835ac0135db49694f95471d44185552025d7efdf356c136247add0f8e691e6461e975ecc4a273f28fbfd5b9c8f6d2d48989ee586614f95
-  languageName: node
-  linkType: hard
-
 "@types/qs@npm:*":
   version: 6.15.1
   resolution: "@types/qs@npm:6.15.1"
@@ -3115,26 +3096,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/revalidator@npm:*":
-  version: 0.3.12
-  resolution: "@types/revalidator@npm:0.3.12"
-  checksum: 10/f59ed70a7141bf289da3e8b426ec2747111c9bf90c6c89e555d8f754a52baffda06dcbcf2596ab1350a91a24666313dd36990195c1cf1044535f61e4eb4676a7
-  languageName: node
-  linkType: hard
-
 "@types/secp256k1@npm:^4.0.1":
   version: 4.0.7
   resolution: "@types/secp256k1@npm:4.0.7"
   dependencies:
     "@types/node": "npm:*"
   checksum: 10/bcf7adbd953d2cb829ae98a3cd2f8eeb1e2316f4f6de720ee3863da90bd98899c08fa8c42748e8701cad16ede0898df69a6e7f22660d1fb3cb276d5c771069db
-  languageName: node
-  linkType: hard
-
-"@types/semver@npm:^7.7.1":
-  version: 7.8.0
-  resolution: "@types/semver@npm:7.8.0"
-  checksum: 10/bbb33a88cdbc72759cf6b2750f1a28468f4470a61a1543061f494c21a53ad53bb85976e5282d79c811579e7073db0ecb6643ee0bcbf0466e8b5b3cb57ea97de0
   languageName: node
   linkType: hard
 
@@ -6580,21 +6547,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"firebase-functions-test@npm:^3.4.1":
-  version: 3.5.0
-  resolution: "firebase-functions-test@npm:3.5.0"
-  dependencies:
-    "@types/lodash": "npm:^4.14.104"
-    lodash: "npm:^4.17.5"
-    ts-deepmerge: "npm:^2.0.1"
-  peerDependencies:
-    firebase-admin: ^8.0.0 || ^9.0.0 || ^10.0.0 || ^11.0.0 || ^12.0.0 || ^13.0.0
-    firebase-functions: ">=4.9.0"
-    jest: ">=28.0.0"
-  checksum: 10/102d256309432526f539e6e1da6f93e807089541130bf9f5ee63940389f3de0b5a12cea28360d1301d8fbc9db782e6f867958230847790685f83e0d3b8169a96
-  languageName: node
-  linkType: hard
-
 "firebase-functions@npm:^6.4.0":
   version: 6.6.0
   resolution: "firebase-functions@npm:6.6.0"
@@ -9239,7 +9191,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lodash@npm:^4.17.10, lodash@npm:^4.17.11, lodash@npm:^4.17.15, lodash@npm:^4.17.19, lodash@npm:^4.17.21, lodash@npm:^4.17.5":
+"lodash@npm:^4.17.10, lodash@npm:^4.17.11, lodash@npm:^4.17.15, lodash@npm:^4.17.19, lodash@npm:^4.17.21":
   version: 4.18.1
   resolution: "lodash@npm:4.18.1"
   checksum: 10/306fea53dfd39dad1f03d45ba654a2405aebd35797b673077f401edb7df2543623dc44b9effbb98f69b32152295fff725a4cec99c684098947430600c6af0c3f
@@ -10156,8 +10108,6 @@ __metadata:
     "@tsconfig/node24": "npm:^24.0.5"
     "@types/jest": "npm:^29.5.7"
     "@types/node": "npm:^22.18.3"
-    "@types/prompt": "npm:^1.1.9"
-    "@types/semver": "npm:^7.7.1"
     "@typescript-eslint/eslint-plugin": "npm:^8.43.0"
     "@typescript-eslint/parser": "npm:^8.43.0"
     eslint: "npm:^9.35.0"
@@ -10165,7 +10115,6 @@ __metadata:
     eslint-plugin-prettier: "npm:^5.5.4"
     jest: "npm:^29.7.0"
     prettier: "npm:^3.0.3"
-    semver: "npm:7.7.3"
     ts-jest: "npm:^29.0.0"
     ts-node: "npm:^10.9.1"
     typescript: "npm:^5.9.2"
@@ -11549,15 +11498,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"semver@npm:7.7.3":
-  version: 7.7.3
-  resolution: "semver@npm:7.7.3"
-  bin:
-    semver: bin/semver.js
-  checksum: 10/8dbc3168e057a38fc322af909c7f5617483c50caddba135439ff09a754b20bdd6482a5123ff543dad4affa488ecf46ec5fb56d61312ad20bb140199b88dfaea9
-  languageName: node
-  linkType: hard
-
 "semver@npm:^6.0.0, semver@npm:^6.3.0, semver@npm:^6.3.1":
   version: 6.3.2
   resolution: "semver@npm:6.3.2"
@@ -12465,13 +12405,6 @@ __metadata:
   peerDependencies:
     typescript: ">=4.8.4"
   checksum: 10/d5f1936f5618c6ab6942a97b78802217540ced00e7501862ae1f578d9a3aa189fc06050e64cb8951d21f7088e5fd35f53d2bf0d0370a883861c7b05e993ebc44
-  languageName: node
-  linkType: hard
-
-"ts-deepmerge@npm:^2.0.1":
-  version: 2.0.7
-  resolution: "ts-deepmerge@npm:2.0.7"
-  checksum: 10/7b99fe89240c9dd7d57dfc0d96aa5cca4c04ffba3243402339d7270fcf50fa0437b5b9044dd522eee5ecb3220954c3733ea20482bf04497a659a73d21d6b9630
   languageName: node
   linkType: hard
 
