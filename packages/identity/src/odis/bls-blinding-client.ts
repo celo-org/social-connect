@@ -26,9 +26,8 @@ export class WasmBlsBlindingClient implements BlsBlindingClient {
 
   constructor(odisPubKey: string) {
     this.odisPubKey = Uint8Array.from(Buffer.from(odisPubKey, 'base64'))
-    // Dynamically load the Wasm library
-    // Checkout out documentation for alternative runtime environments:
-    // https://github.com/celo-org/identity/tree/ASv2/asv2#runtime-environments
+    // Dynamically load the Wasm library. Browsers and React Native need a client of their own:
+    // https://github.com/celo-org/social-connect/blob/main/docs/privacy.md#browsers-and-react-native
     if (this.isReactNativeEnvironment()) {
       throw new Error('Cannot use WasmBlsBlindingClient in a React Native app')
     } else if (this.isBrowserEnvironment()) {
