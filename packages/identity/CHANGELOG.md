@@ -14,7 +14,7 @@
   - `AUTH`: status 401, `odisAuthError`.
   - `CLIENT`: any other 4xx status, `Unknown Client Error <status>`.
   - `SERVER`: a 5xx or any other status outside 2xx, `Unknown failure <status>`.
-  - `RESPONSE`: a 2xx answer that is not JSON or does not match the response schema, `odisResponseError`.
+  - `RESPONSE`: a 2xx answer that is not JSON or fails the answer check (`isSignMessageResponse`, `isPnpQuotaResponse` or the guard passed to `queryOdis`), `odisResponseError`.
   - `FETCH`: sending the request or reading the answer failed, `odisFetchError: ` followed by the runtime's error.
   - `TIMEOUT`: an attempt ran past `timeoutMs`, `odisFetchError: ` followed by the runtime's error.
   - `ABORTED`: the caller's `signal` fired, `odisFetchError: ` followed by the runtime's error, or by `String(signal.reason)` when it fired before or between attempts.
@@ -34,7 +34,7 @@
   - `getObfuscatedIdentifier(plaintextIdentifier, identifierPrefix, account, signer, context, blindingFactor?, clientVersion?, blsBlindingClient?, sessionID?, keyVersion?, abortController?)` becomes `getObfuscatedIdentifier(plaintextIdentifier, identifierPrefix, account, signer, context, options?)`, with `options` of type `ObfuscatedIdentifierOptions`: `blindingFactor`, `blsBlindingClient`, `clientVersion`, `sessionID`, `keyVersion`, `signal` and `timeoutMs`.
   - `getBlindedIdentifierSignature(account, signer, context, base64BlindedMessage, clientVersion?, sessionID?, keyVersion?, abortController?)` becomes `getBlindedIdentifierSignature(account, signer, context, base64BlindedMessage, options?)`, with `BlindedSignatureOptions`: `clientVersion`, `sessionID`, `keyVersion`, `signal` and `timeoutMs`.
   - `getPnpQuotaStatus(account, signer, context, clientVersion?, sessionID?, abortController?)` becomes `getPnpQuotaStatus(account, signer, context, options?)`, with `PnpQuotaOptions`: `clientVersion`, `sessionID`, `signal` and `timeoutMs`.
-  - `queryOdis(body, context, endpoint, responseSchema, headers, abortController?)` becomes `queryOdis(body, context, endpoint, responseSchema, headers, options?)`, with `OdisQueryOptions`: `signal` and `timeoutMs`.
+  - `queryOdis(body, context, endpoint, responseSchema, headers, abortController?)` becomes `queryOdis(body, context, endpoint, isResponse, headers, options?)`, with `OdisQueryOptions`: `signal` and `timeoutMs`.
 
   `OdisQueryOptions` is exported from `@celo/identity/lib/odis/query`, `PnpQuotaOptions` from `@celo/identity/lib/odis/quota`, and `BlindedSignatureOptions` and `ObfuscatedIdentifierOptions` from `@celo/identity/lib/odis/identifier`.
 
@@ -81,7 +81,7 @@
   - `<function>: options.signal must be an AbortSignal`
   - `<function>: use options.signal instead of options.abortController`
 
-  TypeScript refuses the 5.x positional calls at compile time, except `queryOdis(body, context, endpoint, responseSchema, headers, abortController)`: an `AbortController` has a `signal` field, so it passes for `OdisQueryOptions`, and the call throws the `TypeError` when it runs.
+  TypeScript refuses the 5.x positional calls at compile time. A `queryOdis` call that passes an `AbortController` as its options compiles, because the controller has a `signal` field and so passes for `OdisQueryOptions`, and throws the `TypeError` when it runs.
 
 - The types of accounts, identifiers and endpoints are narrower. The checks at run time do not change.
 
@@ -106,12 +106,14 @@
 
   Code that needs only these four names, such as a browser bundle that used `@celo/odis-identifiers` because it had no dependencies, can import them from `@celo/identity/lib/odis/identifier-hash`. That module imports nothing, and its `getIdentifierHash` keeps the old signature, with the hash function first. The two paths above also load the BLS client, viem and Node's `crypto`.
 
+- `SignMessageResponseSchema` and `PnpQuotaResponseSchema`, which 5.x callers imported from `@celo/phone-number-privacy-common`, are gone, and `@celo/identity` no longer depends on `io-ts` or `fp-ts`. `isSignMessageResponse` and `isPnpQuotaResponse`, exported from `@celo/identity`, replace them: each takes a value and says whether it has the shape of the answer, unknown fields allowed. The fourth parameter of `OdisUtils.Query.queryOdis` takes one of these functions instead of a schema. Anything else there throws `TypeError: queryOdis: isResponse must be a function` before the request is sent.
+
 - a02a15b: `@celo/identity` owns the ODIS protocol types and does not depend on `@celo/phone-number-privacy-common`, which gets no further releases. Import these from `@celo/identity`:
 
   - `AuthenticationMethod`, `KEY_VERSION_HEADER` and `signWithRawKey`.
   - The combiner's endpoint paths: `CombinerEndpoint`.
   - The warnings the services send: `WarningMessage`. A successful answer can carry some of them, and `getPnpQuotaStatus` returns those as `warnings`.
-  - The request and response types `OdisRequest`, `OdisRequestHeader` and `OdisResponse`, with `SignMessageRequest`, `PnpQuotaRequest`, their headers and response types, and the response schemas `SignMessageResponseSchema` and `PnpQuotaResponseSchema`.
+  - The request and response types `OdisRequest`, `OdisRequestHeader` and `OdisResponse`, with `SignMessageRequest`, `PnpQuotaRequest`, their headers and response types.
 
   Names from `@celo/phone-number-privacy-common` that have no counterpart in `@celo/identity`:
 

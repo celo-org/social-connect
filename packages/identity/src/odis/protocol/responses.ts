@@ -1,4 +1,3 @@
-import * as t from 'io-ts'
 import { OdisRequest, PnpQuotaRequest, SignMessageRequest } from './requests'
 
 export interface PnpQuotaStatus {
@@ -6,11 +5,6 @@ export interface PnpQuotaStatus {
   // all time total quota
   totalQuota: number
 }
-
-const PnpQuotaStatusSchema: t.Type<PnpQuotaStatus> = t.type({
-  performedQueryCount: t.number,
-  totalQuota: t.number,
-})
 
 export interface SignMessageResponseSuccess extends PnpQuotaStatus {
   success: true
@@ -34,31 +28,6 @@ export interface SignMessageResponseFailure {
 
 export type SignMessageResponse = SignMessageResponseSuccess | SignMessageResponseFailure
 
-export const SignMessageResponseSchema: t.Type<SignMessageResponse> = t.union([
-  t.intersection([
-    t.type({
-      success: t.literal(true),
-      version: t.string,
-      signature: t.string,
-    }),
-    t.partial({
-      warnings: t.union([t.array(t.string), t.undefined]),
-    }),
-    PnpQuotaStatusSchema,
-  ]),
-  t.intersection([
-    t.type({
-      success: t.literal(false),
-      version: t.string,
-      error: t.string,
-    }),
-    t.partial({
-      performedQueryCount: t.union([t.number, t.undefined]),
-      totalQuota: t.union([t.number, t.undefined]),
-    }),
-  ]),
-])
-
 export interface PnpQuotaResponseSuccess extends PnpQuotaStatus {
   success: true
   version: string
@@ -73,23 +42,61 @@ export interface PnpQuotaResponseFailure {
 
 export type PnpQuotaResponse = PnpQuotaResponseSuccess | PnpQuotaResponseFailure
 
-export const PnpQuotaResponseSchema: t.Type<PnpQuotaResponse> = t.union([
-  t.intersection([
-    t.type({
-      success: t.literal(true),
-      version: t.string,
-    }),
-    t.partial({
-      warnings: t.union([t.array(t.string), t.undefined]),
-    }),
-    PnpQuotaStatusSchema,
-  ]),
-  t.type({
-    success: t.literal(false),
-    version: t.string,
-    error: t.string,
-  }),
-])
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isOptionalNumber(value: unknown): value is number | undefined {
+  return value === undefined || typeof value === 'number'
+}
+
+function isOptionalStringArray(value: unknown): value is string[] | undefined {
+  return value === undefined || (Array.isArray(value) && value.every((v) => typeof v === 'string'))
+}
+
+function hasQuotaStatus(value: Record<string, unknown>): boolean {
+  return typeof value.performedQueryCount === 'number' && typeof value.totalQuota === 'number'
+}
+
+/**
+ * Checks the shape of a combiner's answer to a sign request. Unknown fields are allowed.
+ */
+export function isSignMessageResponse(value: unknown): value is SignMessageResponse {
+  if (!isRecord(value) || typeof value.version !== 'string') {
+    return false
+  }
+  if (value.success === true) {
+    return (
+      typeof value.signature === 'string' &&
+      hasQuotaStatus(value) &&
+      isOptionalStringArray(value.warnings)
+    )
+  }
+  if (value.success === false) {
+    return (
+      typeof value.error === 'string' &&
+      isOptionalNumber(value.performedQueryCount) &&
+      isOptionalNumber(value.totalQuota)
+    )
+  }
+  return false
+}
+
+/**
+ * Checks the shape of a combiner's answer to a quota request. Unknown fields are allowed.
+ */
+export function isPnpQuotaResponse(value: unknown): value is PnpQuotaResponse {
+  if (!isRecord(value) || typeof value.version !== 'string') {
+    return false
+  }
+  if (value.success === true) {
+    return hasQuotaStatus(value) && isOptionalStringArray(value.warnings)
+  }
+  if (value.success === false) {
+    return typeof value.error === 'string'
+  }
+  return false
+}
 
 export type OdisResponse<R extends OdisRequest = OdisRequest> = R extends SignMessageRequest
   ? SignMessageResponse

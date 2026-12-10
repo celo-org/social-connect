@@ -3,9 +3,9 @@ import {
   CombinerEndpoint,
   OdisUtils,
   PnpQuotaRequest,
-  PnpQuotaResponseSchema,
+  isPnpQuotaResponse,
   SignMessageRequest,
-  SignMessageResponseSchema,
+  isSignMessageResponse,
 } from '@celo/identity'
 import { ErrorMessages, getServiceContext, OdisContextName } from '@celo/identity/lib/odis/query'
 import { PnpClientQuotaStatus } from '@celo/identity/lib/odis/quota'
@@ -149,7 +149,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
           req,
           SERVICE_CONTEXT,
           CombinerEndpoint.PNP_QUOTA,
-          PnpQuotaResponseSchema,
+          isPnpQuotaResponse,
           {
             Authorization: await walletAuthSigner.sign191({
               message: JSON.stringify(req),
@@ -460,7 +460,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
           req,
           SERVICE_CONTEXT,
           CombinerEndpoint.PNP_SIGN,
-          SignMessageResponseSchema,
+          isSignMessageResponse,
           {
             Authorization: await walletAuthSigner.sign191({
               message: JSON.stringify(req),

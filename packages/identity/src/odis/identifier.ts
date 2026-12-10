@@ -14,7 +14,7 @@ import {
   CombinerEndpoint,
   KEY_VERSION_HEADER,
   SignMessageRequest,
-  SignMessageResponseSchema,
+  isSignMessageResponse,
 } from './protocol'
 import {
   AuthSigner,
@@ -244,7 +244,7 @@ export async function getBlindedIdentifierSignature(
     body,
     context,
     CombinerEndpoint.PNP_SIGN,
-    SignMessageResponseSchema,
+    isSignMessageResponse,
     {
       [KEY_VERSION_HEADER]: keyVersion?.toString(),
       Authorization: await getOdisPnpRequestAuth(body, signer),

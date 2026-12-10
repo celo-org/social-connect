@@ -523,8 +523,6 @@ __metadata:
     "@types/debug": "npm:^4.1.10"
     blind-threshold-bls: "npm:@celo/blind-threshold-bls@1.0.0-beta"
     debug: "npm:^4.1.1"
-    fp-ts: "npm:2.1.1"
-    io-ts: "npm:2.0.1"
     jest: "npm:^30.5.2"
     viem: "npm:^2.37.3"
   languageName: unknown
@@ -6782,13 +6780,6 @@ __metadata:
   version: 0.2.0
   resolution: "forwarded@npm:0.2.0"
   checksum: 10/29ba9fd347117144e97cbb8852baae5e8b2acb7d1b591ef85695ed96f5b933b1804a7fac4a15dd09ca7ac7d0cdc104410e8102aae2dd3faa570a797ba07adb81
-  languageName: node
-  linkType: hard
-
-"fp-ts@npm:2.1.1":
-  version: 2.1.1
-  resolution: "fp-ts@npm:2.1.1"
-  checksum: 10/57ca78ccf3b46ed589f196a6f41365598357c7c2b4ddc8a8d1709b8f11b0841105c7238594bc563d9efb37497b8cf7b96a197a76000b0446b78dcbc921b16826
   languageName: node
   linkType: hard
 

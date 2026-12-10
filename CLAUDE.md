@@ -86,7 +86,6 @@ Subjects follow [Scoped Commits](https://scopedcommits.com): `<scope>: <descript
 
 - `viem` - Modern Ethereum client for blockchain interaction
 - `blind-threshold-bls` - BLS threshold signatures (aliased from `@celo/blind-threshold-bls`)
-- `io-ts` / `fp-ts` - Runtime type validation and functional programming
 
 ## TS signer and combiner
 
