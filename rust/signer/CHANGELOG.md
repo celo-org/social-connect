@@ -112,6 +112,9 @@ The signer does not close idle connections; the TS signer closed a socket after 
 data. A signer that can be reached from outside its cluster needs a proxy or load balancer in front
 that enforces an idle timeout.
 
+The signer speaks HTTP/1.1 only, as the TS signer does. A connection that opens with HTTP/2 without
+TLS (h2c) is closed without an answer, where the TS signer answers 400 before closing it.
+
 Full node lookups go through the proxy that `HTTP_PROXY`, `HTTPS_PROXY` or `ALL_PROXY` names (or its
 lower-case form), except to hosts that `NO_PROXY` lists. With `REQUEST_METHOD` set, `HTTP_PROXY` is
 ignored, as in CGI. The signer reads the variables once, at startup. The TS signer's full node
