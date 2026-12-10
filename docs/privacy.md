@@ -14,8 +14,7 @@ The secret pepper used for obfuscation is obtained through the [Oblivious Decent
     - [Service Context](#service-context)
     - [Runtime Environments](#runtime-environments)
       - [Node](#node)
-      - [React Native](#react-native)
-      - [Web](#web)
+      - [Browsers and React Native](#browsers-and-react-native)
 
 ## Obfuscated Identifier Derivation
 
@@ -140,7 +139,7 @@ Every field is optional.
 |Field | Type | Description |
 |------ | ------ | ----------------------- |
 `blindingFactor` | string | secret seed used for blinding/unblinding the identifier; by default the DEK when the signer is an `EncryptionKeySigner`, otherwise a one-time random seed from the blinding client
-`blsBlindingClient` | BlsBlindingClient | blinds and unblinds the identifier; the default client only works server-side, see [Runtime Environments](#runtime-environments) for alternatives
+`blsBlindingClient` | BlsBlindingClient | blinds and unblinds the identifier; the default client runs only in Node, see [Browsers and React Native](#browsers-and-react-native)
 `clientVersion` | string | version of your client software, sent to ODIS with the request; by default none is sent
 `sessionID` | string | ID that ties the request to a user session in your client and in ODIS; by default none is sent
 `keyVersion` | number | for testing: which version of the ODIS key signs the request; by default ODIS uses its current key
@@ -291,56 +290,32 @@ const { obfuscatedIdentifier } = await OdisUtils.Identifier.getObfuscatedIdentif
 )
 ```
 
-#### React Native
+#### Browsers and React Native
 
-You will need to add the [`react-native-blind-threshold-bls`](https://github.com/valora-inc/react-native-blind-threshold-bls) package to your project, and a `BlsBlindingClient` that uses it.
+The default client throws in a browser or a React Native app. There, pass a client of your own as the `blsBlindingClient` option. It implements `BlsBlindingClient`, which you can import from `@celo/identity/lib/odis/bls-blinding-client`:
 
 ```typescript
-import { ReactNativeBlsBlindingClient } from './blinding/reactNativeBlindingClient'
+interface BlsBlindingClient {
+  blindMessage: (base64PhoneNumber: string, seed?: Uint8Array) => Promise<string>
+  unblindAndVerifyMessage: (blindedMessage: string) => Promise<string>
+}
+```
 
+- `blindMessage` blinds the identifier, which it gets in base64, and returns the blinded message in base64. Given a `seed`, it must return the same blinded message every time, so that ODIS sees a repeated query as the same query and doesn't charge it again. Without one, it blinds with a random seed.
+- `unblindAndVerifyMessage` unblinds the signature that ODIS returns, checks it against the ODIS public key, and returns the unblinded signature in base64. It needs the blinding factor from its last `blindMessage` call, so calls that run at the same time must not share a client.
+
+[`WasmBlsBlindingClient`](../packages/identity/src/odis/bls-blinding-client.ts), the default client, shows both methods on top of the BLS library.
+
+```typescript
 const { obfuscatedIdentifier } = await OdisUtils.Identifier.getObfuscatedIdentifier(
   phoneNumber,
   OdisUtils.Identifier.IdentifierPrefix.PHONE_NUMBER,
   issuerAddress,
   authSigner,
   serviceContext,
-  { blsBlindingClient: new ReactNativeBlsBlindingClient(serviceContext.odisPubKey) }
+  { blsBlindingClient: new MyBlsBlindingClient(serviceContext.odisPubKey) }
 )
 ```
-
-When running react-native on iOS simulator on a Mac M1, if you start seeing errors like `building for iOS Simulator-x86_64 but attempting to link with file built for iOS Simulator-arm64`, run Xcode with Rosetta, or, if running from the command line, run with `arch -x86_64 react-native run-ios`.
-
-#### Web
-
-You will need to use the [web-compatible version](https://github.com/celo-org/blind-threshold-bls-wasm/tree/web-compatible) version of `blind-threshold-bls`. To do so, add this to your `package.json`, making sure that you're referencing the right commit:
-
-```json
-"dependencies": {
-    "blind-threshold-bls": "https://github.com/celo-org/blind-threshold-bls-wasm#3d1013af"
-  }
-```
-
-Copy [`blind_threshold_bls_bg.wasm`](examples/blinding/blind_threshold_bls_bg.wasm) into the `/public` folder of your web project, so that it's accessible via an absolute path. Ensure that its location matches the path specified in the [`init` function](examples/blinding/webBlindingClient.ts#L21) in the `WebBlsBlindingClient` that is used.
-
-```typescript
-import { WebBlsBlindingClient } from './blinding/webBlindingClient'
-
-const blsBlindingClient = new WebBlsBlindingClient(
-  serviceContext.odisPubKey
-)
-await blsBlindingClient.init()
-
-const { obfuscatedIdentifier } = await OdisUtils.Identifier.getObfuscatedIdentifier(
-  phoneNumber,
-  OdisUtils.Identifier.IdentifierPrefix.PHONE_NUMBER,
-  issuerAddress,
-  authSigner,
-  serviceContext,
-  { blsBlindingClient }
-)
-```
-
-You can find an example implementation of a web app [here](https://github.com/isabellewei/emisianto).
 
 <!-- ## ODIS API
 

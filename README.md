@@ -184,9 +184,8 @@ The following steps use the  [Viem](https://viem.sh) to quickly set you up to pl
 
 The [Runtime Environments section](docs/privacy.md#runtime-environments) shows instructions for using SocialConnect with:
 
-- [NodeJS](https://nodejs.org) (see [Runtime Environments > Node](docs/privacy.md#node)),
-- [React Native](https://www.google.com/url?sa=t&rct=j&q=&esrc=s&source=web&cd=&cad=rja&uact=8&ved=2ahUKEwiK9paNjYH9AhUIesAKHQZ1CvYQFnoECA0QAQ&url=https%3A%2F%2Freactnative.dev%2F&usg=AOvVaw3N725EvNXK2_crezzoIs9d) (see [Runtime Environments > React Native](docs/privacy.md#react-native)), and
-- Web (see [Runtime Environments > Web](docs/privacy.md#web))
+- [NodeJS](https://nodejs.org) (see [Runtime Environments > Node](docs/privacy.md#node)), and
+- browsers and [React Native](https://reactnative.dev), which need a blinding client of their own (see [Runtime Environments > Browsers and React Native](docs/privacy.md#browsers-and-react-native))
 <!--
 The [emisianto web app](https://emisianto.vercel.app/) is a sample implementation of a phone number issuer. The code is hosted at [celo-org/emisianto](https://github.com/celo-org/emisianto). -->
 
