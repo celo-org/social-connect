@@ -1,5 +1,11 @@
 # @celo/phone-number-privacy-signer
 
+## 4.0.8
+
+### Patch Changes
+
+- Update the container runtime to Node 24.24.0, including the December 2026 Node.js security fixes and OpenSSL 3.5.10. Rebuild and redeploy the image to apply the fixes.
+
 ## 3.1.2
 
 ### Patch Changes
