@@ -2,7 +2,6 @@ import { soliditySha3 } from '@celo/utils/lib/solidity'
 import { getPhoneHash } from 'old-celo-base'
 import { OdisUtils as OdisUtilsOld } from 'old-celo-identity'
 import { OdisUtils } from '../../lib'
-import fetchMock from '../__mocks__/cross-fetch'
 import { WasmBlsBlindingClient } from './bls-blinding-client'
 import { AuthenticationMethod, AuthSigner, getServiceContext, OdisContextName } from './query'
 
@@ -41,12 +40,6 @@ const expectedPepper = 'Pi4Z1NQnfsdvJ'
  * It’s basically an end-to-end test.
  */
 describe('backwards compatibility of phone number identifiers', () => {
-  beforeAll(() => {
-    fetchMock.reset()
-    // disables the mock, lets all calls fall through to the actual network
-    fetchMock.spy()
-  })
-
   it('should match when using EncryptionSigner', async () => {
     const oldRes = await OdisUtilsOld.PhoneNumberIdentifier.getPhoneNumberIdentifier(
       mockE164Number,

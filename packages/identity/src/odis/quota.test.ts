@@ -1,6 +1,5 @@
-import fetchMock from '../__mocks__/cross-fetch'
 import { AuthenticationMethod, CombinerEndpoint } from './protocol'
-import { EncryptionKeySigner, ServiceContext } from './query'
+import { EncryptionKeySigner, ErrorMessages, ServiceContext } from './query'
 import { getPnpQuotaStatus, PnpClientQuotaStatus } from './quota'
 
 const mockAccount = '0x0000000000000000000000000000000000007E57'
@@ -17,20 +16,28 @@ const authSigner: EncryptionKeySigner = {
   rawKey,
 }
 
+// The arguments of the `fetch` call that posts the quota request for `mockAccount`.
+const quotaRequest = [
+  endpoint,
+  expect.objectContaining({
+    method: 'POST',
+    body: JSON.stringify({
+      account: mockAccount,
+      authenticationMethod: AuthenticationMethod.ENCRYPTION_KEY,
+    }),
+  }),
+]
+
 describe(getPnpQuotaStatus, () => {
-  afterEach(() => {
-    fetchMock.reset()
-  })
   it('returns the correct remaining quota amount', async () => {
     const performedQueryCount = 5
     const totalQuota = 10
     const version = ''
-    fetchMock.mock(endpoint, {
-      success: true,
-      totalQuota,
-      performedQueryCount,
-      version,
-    })
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () =>
+        Response.json({ success: true, totalQuota, performedQueryCount, version }),
+      )
 
     await expect(
       getPnpQuotaStatus(mockAccount, authSigner, serviceContext),
@@ -41,14 +48,18 @@ describe(getPnpQuotaStatus, () => {
       version,
       warnings: undefined,
     })
+    expect(fetchSpy.mock.calls).toEqual([quotaRequest])
   })
 
   it('throws quota error on failure response', async () => {
-    fetchMock.mock(endpoint, {
-      success: false,
-      version: '',
-    })
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json({ success: false, version: '' }))
 
-    await expect(getPnpQuotaStatus(mockAccount, authSigner, serviceContext)).rejects.toThrow()
+    // The answer has no `error`, so it fails the answer check, which is retried twice.
+    await expect(getPnpQuotaStatus(mockAccount, authSigner, serviceContext)).rejects.toThrow(
+      new Error(ErrorMessages.ODIS_RESPONSE_ERROR),
+    )
+    expect(fetchSpy.mock.calls).toEqual([quotaRequest, quotaRequest, quotaRequest])
   })
 })

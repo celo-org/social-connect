@@ -32,7 +32,6 @@
     "@celo/utils": "8.0.3",
     "@types/debug": "^4.1.10",
     "blind-threshold-bls": "npm:@celo/blind-threshold-bls@1.0.0-beta",
-    "cross-fetch": "3.2.0",
     "debug": "^4.1.1",
     "elliptic": "^6.5.4",
     "fp-ts": "2.1.1",
@@ -41,7 +40,6 @@
   },
   "devDependencies": {
     "@types/elliptic": "^6.4.16",
-    "fetch-mock": "9.11.0",
     "jest": "^30.5.2",
     "old-celo-base": "npm:@celo/base@1.5.2",
     "old-celo-identity": "npm:@celo/identity@5.1.0"

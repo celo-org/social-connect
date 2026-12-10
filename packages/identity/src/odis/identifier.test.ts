@@ -1,4 +1,3 @@
-import fetchMock from '../__mocks__/cross-fetch'
 import { WasmBlsBlindingClient } from './bls-blinding-client'
 import {
   getBlindedIdentifier,
@@ -39,20 +38,33 @@ const authSigner: EncryptionKeySigner = {
   rawKey,
 }
 
-describe(getObfuscatedIdentifier, () => {
-  afterEach(() => {
-    fetchMock.reset()
-  })
+const signatureAnswer = {
+  success: true,
+  signature: '0Uj+qoAu7ASMVvm6hvcUGx2eO/cmNdyEgGn0mSoZH8/dujrC1++SZ1N6IP6v2I8A',
+  performedQueryCount: 5,
+  totalQuota: 10,
+  version: '',
+}
 
+// The mocked client blinds a message to itself, so ODIS is asked to sign the prefixed identifier.
+const twitterRequestBody = {
+  account: mockAccount,
+  blindedQueryPhoneNumber: Buffer.from('twit://twitterHandle').toString('base64'),
+  authenticationMethod: AuthenticationMethod.ENCRYPTION_KEY,
+}
+
+// The arguments of a `fetch` call that posts `body` to the sign endpoint.
+const signRequest = (body: object) => [
+  endpoint,
+  expect.objectContaining({ method: 'POST', body: JSON.stringify(body) }),
+]
+
+describe(getObfuscatedIdentifier, () => {
   describe('Retrieves a pepper correctly', () => {
     it('Using EncryptionKeySigner', async () => {
-      fetchMock.mock(endpoint, {
-        success: true,
-        signature: '0Uj+qoAu7ASMVvm6hvcUGx2eO/cmNdyEgGn0mSoZH8/dujrC1++SZ1N6IP6v2I8A',
-        performedQueryCount: 5,
-        totalQuota: 10,
-        version: '',
-      })
+      const fetchSpy = jest
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(async () => Response.json(signatureAnswer))
 
       const blsBlindingClient = new WasmBlsBlindingClient(serviceContext.odisPubKey)
       const base64BlindedMessage = await getBlindedIdentifier(
@@ -82,16 +94,16 @@ describe(getObfuscatedIdentifier, () => {
         obfuscatedIdentifier: expectedIdentifierHash,
         unblindedSignature: base64UnblindedSig,
       })
+      expect(fetchSpy.mock.calls).toEqual([
+        signRequest(twitterRequestBody),
+        signRequest(twitterRequestBody),
+      ])
     })
 
     it('Preblinding the off-chain identifier', async () => {
-      fetchMock.mock(endpoint, {
-        success: true,
-        signature: '0Uj+qoAu7ASMVvm6hvcUGx2eO/cmNdyEgGn0mSoZH8/dujrC1++SZ1N6IP6v2I8A',
-        performedQueryCount: 5,
-        totalQuota: 10,
-        version: '',
-      })
+      const fetchSpy = jest
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(async () => Response.json(signatureAnswer))
 
       const blsBlindingClient = new WasmBlsBlindingClient(serviceContext.odisPubKey)
       const base64BlindedMessage = await getBlindedIdentifier(
@@ -116,11 +128,14 @@ describe(getObfuscatedIdentifier, () => {
 
       expect(obfuscatedIdentifierDetails.obfuscatedIdentifier).toEqual(expectedIdentifierHash)
       expect(obfuscatedIdentifierDetails.pepper).toEqual(expectedPepper)
+      expect(fetchSpy.mock.calls).toEqual([signRequest(twitterRequestBody)])
     })
   })
 
   it('Throws quota error', async () => {
-    fetchMock.mock(endpoint, 403)
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response(null, { status: 403 }))
 
     await expect(
       getObfuscatedIdentifier(
@@ -130,11 +145,14 @@ describe(getObfuscatedIdentifier, () => {
         authSigner,
         serviceContext,
       ),
-    ).rejects.toThrow(ErrorMessages.ODIS_QUOTA_ERROR)
+    ).rejects.toThrow(new Error(ErrorMessages.ODIS_QUOTA_ERROR))
+    expect(fetchSpy.mock.calls).toEqual([signRequest(twitterRequestBody)])
   })
 
   it('Throws auth error', async () => {
-    fetchMock.mock(endpoint, 401)
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response(null, { status: 401 }))
     await expect(
       getObfuscatedIdentifier(
         mockOffchainIdentifier,
@@ -143,12 +161,15 @@ describe(getObfuscatedIdentifier, () => {
         authSigner,
         serviceContext,
       ),
-    ).rejects.toThrow(ErrorMessages.ODIS_AUTH_ERROR)
+    ).rejects.toThrow(new Error(ErrorMessages.ODIS_AUTH_ERROR))
+    expect(fetchSpy.mock.calls).toEqual([signRequest(twitterRequestBody)])
   })
 
   it('keeps the fetch error as the cause of odisFetchError', async () => {
     const fetchError = new TypeError('fetch failed')
-    fetchMock.mock(endpoint, { throws: fetchError })
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      throw fetchError
+    })
 
     const rejection = await getObfuscatedIdentifier(
       mockOffchainIdentifier,
@@ -168,13 +189,9 @@ describe(getObfuscatedIdentifier, () => {
     const expectedPhoneHash = '0xf3ddadd1f488cdd42b9fa10354fdcae67c303ce182e71b30855733b50dce8301'
 
     it('blinds the number without its prefix and answers its pepper and hash', async () => {
-      fetchMock.mock(endpoint, {
-        success: true,
-        signature: '0Uj+qoAu7ASMVvm6hvcUGx2eO/cmNdyEgGn0mSoZH8/dujrC1++SZ1N6IP6v2I8A',
-        performedQueryCount: 5,
-        totalQuota: 10,
-        version: '',
-      })
+      const fetchSpy = jest
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(async () => Response.json(signatureAnswer))
 
       // The mocked client blinds a message to itself, so this is what ODIS is asked to sign.
       const blsBlindingClient = new WasmBlsBlindingClient(serviceContext.odisPubKey)
@@ -195,9 +212,20 @@ describe(getObfuscatedIdentifier, () => {
         pepper: expectedPepper,
         obfuscatedIdentifier: expectedPhoneHash,
       })
+      expect(fetchSpy.mock.calls).toEqual([
+        signRequest({
+          account: mockAccount,
+          blindedQueryPhoneNumber: Buffer.from(mockE164Number).toString('base64'),
+          authenticationMethod: AuthenticationMethod.ENCRYPTION_KEY,
+        }),
+      ])
     })
 
     it('refuses a number not in E.164 format before querying ODIS, without repeating it', async () => {
+      const fetchSpy = jest
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(async () => Response.json(signatureAnswer))
+
       await expect(
         getObfuscatedIdentifier(
           '4155550000',
@@ -207,7 +235,7 @@ describe(getObfuscatedIdentifier, () => {
           serviceContext,
         ),
       ).rejects.toThrow(new Error('Invalid phone number, expected E.164 format'))
-      expect(fetchMock.called()).toBe(false)
+      expect(fetchSpy).not.toHaveBeenCalled()
     })
   })
 })
