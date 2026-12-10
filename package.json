@@ -42,7 +42,6 @@
     "typescript-eslint": "^8.74.0"
   },
   "resolutions": {
-    "blind-threshold-bls": "npm:@celo/blind-threshold-bls@1.0.0-beta",
     "node-fetch": "2.7.0",
     "elliptic": "^6.6.1",
     "form-data@npm:~2.3.2": "^2.5.6",
