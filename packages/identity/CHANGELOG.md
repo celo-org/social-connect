@@ -4,6 +4,8 @@
 
 ### Major Changes
 
+- `@celo/identity` queries ODIS with the runtime's global `fetch`, which Node 18 and later, browsers and React Native provide, and no longer depends on `cross-fetch`. When a request fails before an answer arrives, the text after `odisFetchError: ` is the runtime's error, such as `TypeError: fetch failed` in Node. Tests that stub ODIS by mocking the `cross-fetch` module no longer intercept anything: unless they stub the global `fetch`, their requests reach the real ODIS and spend quota.
+
 - 2267c17: `@celo/identity` holds the identifier prefixes and the identifier hash, and does not depend on `@celo/odis-identifiers`, which gets no further releases. Import `IdentifierPrefix`, `getPrefixedIdentifier`, `getIdentifierHash` and `PEPPER_SEPARATOR` from `@celo/identity` as `OdisUtils.Identifier.<name>`, or from the deep path `@celo/identity/lib/odis/identifier`.
 
   `getIdentifierHash` in `@celo/identity` takes `(plaintextIdentifier, identifierPrefix, pepper)` and supplies the hash function, `soliditySha3`, itself. The function of the same name in `@celo/odis-identifiers` takes the hash function as its first parameter.

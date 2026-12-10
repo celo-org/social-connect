@@ -74,7 +74,11 @@ export class WasmBlsBlindingClient implements BlsBlindingClient {
   }
 
   private isReactNativeEnvironment(): boolean {
-    return typeof navigator !== 'undefined' && navigator.product === 'ReactNative'
+    // React Native sets `navigator.product`, a browser property that Node's `Navigator` type lacks.
+    return (
+      typeof navigator !== 'undefined' &&
+      (navigator as Navigator & { product?: string }).product === 'ReactNative'
+    )
   }
 
   // https://stackoverflow.com/questions/17575790/environment-detection-node-js-or-browser

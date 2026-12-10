@@ -10,5 +10,5 @@
     "noUncheckedIndexedAccess": true
   },
   "include": ["src/**/*"],
-  "exclude": ["**/*.test.ts", "src/__mocks__"]
+  "exclude": ["**/*.test.ts"]
 }

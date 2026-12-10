@@ -1,5 +1,4 @@
 import { selectiveRetryAsyncWithBackOff } from '@celo/base/lib/async'
-import fetch from 'cross-fetch'
 import debugFactory from 'debug'
 import { isLeft } from 'fp-ts/lib/Either'
 import * as t from 'io-ts'
