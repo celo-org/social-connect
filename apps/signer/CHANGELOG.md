@@ -68,6 +68,11 @@
 ### Upgrading from 3.1.2
 
 - Set `CHAIN_ID=42220`, a setting new in 4.x. On Celo Sepolia, set `CHAIN_ID=11142220`.
+- Replace a container health check that runs `wget` or `nc`. The 3.1.2 image had both through Alpine's BusyBox; the Debian image has neither, nor `curl`, so such a check fails and the container stays unhealthy. Node can make the check, with the port changed if you set `SERVER_PORT`:
+
+  ```sh
+  node -e "fetch('http://localhost:8080/status').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+  ```
 
 ## 3.1.2
 
