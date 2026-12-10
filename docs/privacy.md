@@ -131,12 +131,21 @@ The most important function is `getObfuscatedIdentifier`, which completes the en
 `account` | string | account making the ODIS query that quota will be deducted from, see [Rate Limit](#rate-limit)
 `signer` | AuthSigner | object describing the authentication method and providing authentication key, see [Authentication](#authentication)
 `context` | ServiceContext | object providing the ODIS context, see [Service Context](#service-context)
-`blindingFactor` (optional) | string | secret seed used for blinding/unblinding the identifier, by default a one-time random seed is used in the blinding client
-`clientVersion` (optional) | string |
-`blsBlindingClient` (optional) | BlsBlindingClient | the default blinding client used only works server-side, see [Runtime Environments](#runtime-environments) for alternatives
-`sessionID` (optional) | string |
-`keyVersion` (optional) | number |
-`abortController` (optional) | AbortController | aborts the ODIS request, for example after a timeout
+`options` (optional) | ObfuscatedIdentifierOptions | object holding the optional settings below
+
+#### Options:
+
+Every field is optional.
+
+|Field | Type | Description |
+|------ | ------ | ----------------------- |
+`blindingFactor` | string | secret seed used for blinding/unblinding the identifier; by default the DEK when the signer is an `EncryptionKeySigner`, otherwise a one-time random seed from the blinding client
+`blsBlindingClient` | BlsBlindingClient | blinds and unblinds the identifier; the default client only works server-side, see [Runtime Environments](#runtime-environments) for alternatives
+`clientVersion` | string | version of your client software, sent to ODIS with the request; by default none is sent
+`sessionID` | string | ID that ties the request to a user session in your client and in ODIS; by default none is sent
+`keyVersion` | number | for testing: which version of the ODIS key signs the request; by default ODIS uses its current key
+`signal` | AbortSignal | ends the call when it fires, for example on shutdown; the call then throws an `OdisError` with code `ABORTED` and does not try again
+`timeoutMs` | number | time limit of each attempt in milliseconds, an integer from 1 to 2147483647, default 10000; an attempt that runs out is tried again, up to three attempts in all
 
 #### Returns:
 `Promise‹IdentifierHashDetails›`
@@ -295,9 +304,7 @@ const { obfuscatedIdentifier } = await OdisUtils.Identifier.getObfuscatedIdentif
   issuerAddress,
   authSigner,
   serviceContext,
-  undefined,
-  undefined,
-  new ReactNativeBlsBlindingClient(serviceContext.odisPubKey)
+  { blsBlindingClient: new ReactNativeBlsBlindingClient(serviceContext.odisPubKey) }
 )
 ```
 
@@ -318,10 +325,10 @@ Copy [`blind_threshold_bls_bg.wasm`](examples/blinding/blind_threshold_bls_bg.wa
 ```typescript
 import { WebBlsBlindingClient } from './blinding/webBlindingClient'
 
-const blindingClient = new WebBlsBlindingClient(
+const blsBlindingClient = new WebBlsBlindingClient(
   serviceContext.odisPubKey
 )
-await blindingClient.init()
+await blsBlindingClient.init()
 
 const { obfuscatedIdentifier } = await OdisUtils.Identifier.getObfuscatedIdentifier(
   phoneNumber,
@@ -329,9 +336,7 @@ const { obfuscatedIdentifier } = await OdisUtils.Identifier.getObfuscatedIdentif
   issuerAddress,
   authSigner,
   serviceContext,
-  undefined,
-  undefined,
-  blindingClient
+  { blsBlindingClient }
 )
 ```
 
