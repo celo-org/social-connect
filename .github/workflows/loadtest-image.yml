@@ -20,7 +20,7 @@ on:
 
 jobs:
   dev:
-    uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.1
+    uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.2
     name: Load test image (dev)
     if: |
       github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
@@ -41,7 +41,7 @@ jobs:
       trivy-enabled: false
 
   main:
-    uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.1
+    uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.2
     name: Load test image (main)
     if: |
       github.ref == 'refs/heads/main'
@@ -62,7 +62,7 @@ jobs:
       trivy-enabled: false
 
   tag:
-    uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.1
+    uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.2
     name: Load test image (tag)
     if: |
       startsWith(github.ref, 'refs/tags/odis-loadtest-')
