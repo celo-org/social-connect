@@ -142,7 +142,7 @@ export async function queryOdis<R extends OdisRequest>(
           signal: abortController?.signal,
         })
       } catch (error) {
-        throw new Error(`${ErrorMessages.ODIS_FETCH_ERROR}: ${error}`)
+        throw new Error(`${ErrorMessages.ODIS_FETCH_ERROR}: ${error}`, { cause: error })
       }
 
       if (res.ok) {

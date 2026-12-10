@@ -146,6 +146,23 @@ describe(getObfuscatedIdentifier, () => {
     ).rejects.toThrow(ErrorMessages.ODIS_AUTH_ERROR)
   })
 
+  it('keeps the fetch error as the cause of odisFetchError', async () => {
+    const fetchError = new TypeError('fetch failed')
+    fetchMock.mock(endpoint, { throws: fetchError })
+
+    const rejection = await getObfuscatedIdentifier(
+      mockOffchainIdentifier,
+      IdentifierPrefix.TWITTER,
+      mockAccount,
+      authSigner,
+      serviceContext,
+    ).catch((error) => error)
+
+    expect(rejection).toBeInstanceOf(Error)
+    expect(rejection.message).toBe(`${ErrorMessages.ODIS_FETCH_ERROR}: ${fetchError}`)
+    expect(rejection.cause).toBe(fetchError)
+  })
+
   describe('for a phone number', () => {
     const mockE164Number = '+14155550000'
     const expectedPhoneHash = '0xf3ddadd1f488cdd42b9fa10354fdcae67c303ce182e71b30855733b50dce8301'
