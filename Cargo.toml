@@ -24,7 +24,9 @@ hex = "0.4"
 http-body-util = "0.1"
 k256 = "0.13"
 metrics = "0.25"
-metrics-exporter-prometheus = "0.19"
+# The services serve `/metrics` from their own routers, so the default features, the exporter's
+# HTTP listener and push gateway, go unused. The listener also switches on HTTP/2 in axum's server.
+metrics-exporter-prometheus = { version = "0.19", default-features = false }
 moka = "0.12"
 rand_chacha = "0.3"
 rand_core = "0.6"
