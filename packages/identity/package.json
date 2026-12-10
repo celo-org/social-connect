@@ -2,6 +2,7 @@
   "name": "@celo/identity",
   "version": "6.0.0-beta.3",
   "description": "Utilities for interacting with Celo's identity protocol",
+  "type": "commonjs",
   "main": "./lib/index.js",
   "types": "./lib/index.d.ts",
   "author": "Celo",
@@ -22,7 +23,8 @@
     "clean": "yarn run --top-level tsc --build . --clean",
     "test": "yarn jest --runInBand --testPathIgnorePatterns src/odis/identifier-backwards-compatibility.test.ts",
     "test:backwards-compatibility": "yarn jest src/odis/identifier-backwards-compatibility.test.ts",
-    "lint": "yarn run --top-level eslint .",
+    "typecheck": "yarn run --top-level tsc -p tsconfig.test.json",
+    "lint": "yarn run --top-level eslint . && yarn typecheck",
     "prepublish": "yarn build"
   },
   "dependencies": {

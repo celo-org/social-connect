@@ -40,7 +40,7 @@
     "prettier": "^3.0.3",
     "ts-jest": "^29.0.0",
     "ts-node": "^10.9.1",
-    "typescript": "^5.9.2"
+    "typescript": "~6.0.3"
   },
   "resolutions": {
     "blind-threshold-bls": "npm:@celo/blind-threshold-bls@1.0.0-beta",
