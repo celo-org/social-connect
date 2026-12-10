@@ -21,8 +21,7 @@
   "scripts": {
     "build": "yarn run --top-level tsc --build .",
     "clean": "yarn run --top-level tsc --build . --clean",
-    "test": "yarn jest --runInBand --testPathIgnorePatterns src/odis/identifier-backwards-compatibility.test.ts",
-    "test:backwards-compatibility": "yarn jest src/odis/identifier-backwards-compatibility.test.ts",
+    "test": "yarn jest --runInBand",
     "typecheck": "yarn run --top-level tsc -p tsconfig.test.json",
     "lint": "yarn run --top-level eslint . && yarn typecheck",
     "prepublish": "yarn build"
@@ -39,9 +38,7 @@
     "viem": "^2.37.3"
   },
   "devDependencies": {
-    "jest": "^30.5.2",
-    "old-celo-base": "npm:@celo/base@1.5.2",
-    "old-celo-identity": "npm:@celo/identity@5.1.0"
+    "jest": "^30.5.2"
   },
   "engines": {
     "node": ">=22"
