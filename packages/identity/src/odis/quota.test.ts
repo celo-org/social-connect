@@ -57,6 +57,33 @@ describe(getPnpQuotaStatus, () => {
     expect(fetchSpy.mock.calls).toEqual([quotaRequest])
   })
 
+  it('sends clientVersion as the version and the sessionID', async () => {
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () =>
+        Response.json({ success: true, totalQuota: 10, performedQueryCount: 5, version: '' }),
+      )
+
+    await getPnpQuotaStatus(mockAccount, authSigner, serviceContext, {
+      clientVersion: '1.2.3',
+      sessionID: 'session',
+    })
+
+    expect(fetchSpy.mock.calls).toEqual([
+      [
+        endpoint,
+        expect.objectContaining({
+          body: JSON.stringify({
+            account: mockAccount,
+            version: '1.2.3',
+            authenticationMethod: AuthenticationMethod.ENCRYPTION_KEY,
+            sessionID: 'session',
+          }),
+        }),
+      ],
+    ])
+  })
+
   it('throws REFUSED with the error of a failure response', async () => {
     const error = 'CELO_ODIS_WARN_03 QUOTA Requester exceeded service query quota'
     const fetchSpy = jest

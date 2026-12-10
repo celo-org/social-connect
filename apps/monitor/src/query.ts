@@ -67,12 +67,7 @@ export const queryOdisForSalt = async (
       accountAddress,
       authSigner,
       serviceContext,
-      undefined,
-      undefined,
-      undefined,
-      genSessionID(),
-      undefined,
-      abortController,
+      { sessionID: genSessionID(), signal: abortController.signal },
     )
     clearTimeout(timeout)
 
@@ -126,9 +121,9 @@ export const queryOdisForQuota = async (
       accountAddress,
       authSigner,
       serviceContext,
-      undefined,
-      undefined,
-      abortController,
+      {
+        signal: abortController.signal,
+      },
     )
 
     clearTimeout(timeout)

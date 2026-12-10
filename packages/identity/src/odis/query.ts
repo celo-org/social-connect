@@ -2,7 +2,8 @@ import debugFactory from 'debug'
 import { isLeft } from 'fp-ts/lib/Either'
 import * as t from 'io-ts'
 import { Address, Hex, isAddress, SignableMessage } from 'viem'
-import { OdisError, OdisErrorCode } from './errors'
+import { ErrorMessages, OdisError, OdisErrorCode, throwIfAborted } from './errors'
+import { checkOptions, DEFAULT_TIMEOUT_MS, OdisQueryOptions } from './options'
 import {
   AuthenticationMethod,
   CombinerEndpoint,
@@ -30,19 +31,12 @@ export interface EncryptionKeySigner {
 // Support signing with the DEK or with the
 export type AuthSigner = WalletKeySigner | EncryptionKeySigner
 
-// Re-export types and aliases to maintain backwards compatibility.
-export { AuthenticationMethod, OdisError, OdisErrorCode, signWithRawKey }
+// Callers import these from this module, `@celo/identity/lib/odis/query`, which is also
+// `OdisUtils.Query`.
+export { AuthenticationMethod, signWithRawKey }
 export type { OdisRequest }
-
-export enum ErrorMessages {
-  ODIS_QUOTA_ERROR = 'odisQuotaError',
-  ODIS_RATE_LIMIT_ERROR = 'odisRateLimitError',
-  ODIS_INPUT_ERROR = 'odisBadInputError',
-  ODIS_AUTH_ERROR = 'odisAuthError',
-  ODIS_CLIENT_ERROR = 'Unknown Client Error',
-  ODIS_FETCH_ERROR = 'odisFetchError',
-  ODIS_RESPONSE_ERROR = 'odisResponseError',
-}
+export { ErrorMessages, OdisError, OdisErrorCode }
+export type { OdisQueryOptions }
 
 export interface ServiceContext {
   odisUrl: string // combiner url
@@ -116,23 +110,38 @@ const RETRIED_CODES: ReadonlySet<OdisErrorCode> = new Set([
  *
  * @remarks
  * Returns the checked answer, including one with `success: false`. Otherwise throws an `OdisError`
- * whose `code` says what failed. A request that gets no answer, a 5xx or a 2xx answer that does
- * not match the response schema is tried up to three times.
+ * whose `code` says what failed. A request that gets no answer (`FETCH`), runs past `timeoutMs`
+ * (`TIMEOUT`), gets a 5xx or another status outside 2xx and 4xx (`SERVER`) or a 2xx answer that
+ * does not match the response schema (`RESPONSE`) is tried up to three times. A 4xx answer and
+ * the caller's abort end the call at once.
  *
  * @param body OdisRequest to send in the body of the HTTP request.
  * @param context Contains service URL and public to determine which instance to contact.
  * @param endpoint Endpoint to query
  * @param responseSchema io-ts schema to ensure type safety of responses
  * @param headers custom request headers corresponding to the type of OdisRequest (keyVersion, Authentication, etc.)
+ * @param options Optional `signal` that aborts the call, and `timeoutMs` for each attempt
  */
+export function queryOdis<R extends OdisRequest>(
+  body: R,
+  context: ServiceContext,
+  endpoint: CombinerEndpoint,
+  responseSchema: t.Type<OdisResponse<R>, OdisResponse<R>, unknown>,
+  headers: OdisRequestHeader<R>,
+  options?: OdisQueryOptions,
+): Promise<OdisResponse<R>>
+// `extra` holds the arguments past `options` that a 5.x positional call from JavaScript passes.
 export async function queryOdis<R extends OdisRequest>(
   body: R,
   context: ServiceContext,
   endpoint: CombinerEndpoint,
   responseSchema: t.Type<OdisResponse<R>, OdisResponse<R>, unknown>,
   headers: OdisRequestHeader<R>,
-  abortController?: AbortController,
+  options?: OdisQueryOptions,
+  ...extra: unknown[]
 ): Promise<OdisResponse<R>> {
+  checkOptions('queryOdis', 6, options, extra)
+  const { signal, timeoutMs = DEFAULT_TIMEOUT_MS } = options ?? {}
   debug(`Posting to ${endpoint}`)
 
   // Every attempt sends the same body and headers. Signers charge a blinded query once per
@@ -146,34 +155,85 @@ export async function queryOdis<R extends OdisRequest>(
       ...headers,
     },
     body: JSON.stringify(body),
-    signal: abortController?.signal,
   }
 
   for (let attempt = 0; ; attempt++) {
     try {
-      return await queryOdisOnce(url, request, responseSchema, abortController)
+      return await queryOdisOnce(url, request, responseSchema, signal, timeoutMs)
     } catch (error) {
       const delay = RETRY_DELAYS_MS[attempt]
       if (!(error instanceof OdisError) || !RETRIED_CODES.has(error.code) || delay === undefined) {
         throw error
       }
       debug(`Attempt ${attempt + 1} failed with ${error.code}, retrying in ${delay} ms`)
-      await sleep(delay)
+      await backOff(delay, signal)
     }
   }
 }
 
+// One attempt, with an `AbortController` of its own that its time limit and the caller's signal
+// abort. Both stay armed until the body is read, so a stall or an abort after the headers still
+// ends the attempt.
 async function queryOdisOnce<R extends OdisRequest>(
   url: string,
   request: RequestInit,
   responseSchema: t.Type<OdisResponse<R>, OdisResponse<R>, unknown>,
-  abortController: AbortController | undefined,
+  signal: AbortSignal | undefined,
+  timeoutMs: number,
+): Promise<OdisResponse<R>> {
+  // The caller aborted before the call or while it waited to retry.
+  throwIfAborted(signal)
+
+  const attemptController = new AbortController()
+  const forwardAbort = () => attemptController.abort(signal?.reason)
+  // Before the timer, so that an `addEventListener` that throws leaves no timer armed.
+  signal?.addEventListener('abort', forwardAbort)
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    // A reason of its own, so that a time-out reads differently from the caller's abort. Not a
+    // DOMException, which React Native may lack.
+    attemptController.abort(new Error(`attempt timed out after ${timeoutMs} ms`))
+  }, timeoutMs)
+
+  // A request or body read that failed without an answer. The code comes from which side
+  // aborted, not from the error: React Native rejects an aborted fetch with a plain `TypeError`.
+  const fetchError = (error: unknown): OdisError => {
+    let code = OdisErrorCode.FETCH
+    if (signal?.aborted) {
+      code = OdisErrorCode.ABORTED
+    } else if (timedOut) {
+      code = OdisErrorCode.TIMEOUT
+    }
+    return new OdisError(code, `${ErrorMessages.ODIS_FETCH_ERROR}: ${String(error)}`, {
+      cause: error,
+    })
+  }
+
+  try {
+    return await readAnswer(
+      url,
+      { ...request, signal: attemptController.signal },
+      responseSchema,
+      fetchError,
+    )
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', forwardAbort)
+  }
+}
+
+async function readAnswer<R extends OdisRequest>(
+  url: string,
+  request: RequestInit,
+  responseSchema: t.Type<OdisResponse<R>, OdisResponse<R>, unknown>,
+  fetchError: (error: unknown) => OdisError,
 ): Promise<OdisResponse<R>> {
   let res: Response
   try {
     res = await fetch(url, request)
   } catch (error) {
-    throw fetchError(error, abortController)
+    throw fetchError(error)
   }
 
   if (!res.ok) {
@@ -191,7 +251,7 @@ async function queryOdisOnce<R extends OdisRequest>(
   try {
     text = await res.text()
   } catch (error) {
-    throw fetchError(error, abortController)
+    throw fetchError(error)
   }
 
   debug('Response ok. Parsing.')
@@ -211,15 +271,6 @@ async function queryOdisOnce<R extends OdisRequest>(
     })
   }
   return decoding.right
-}
-
-// A request or body read that failed without an answer. Only the caller's own signal tells an
-// abort apart: React Native rejects an aborted fetch with a plain `TypeError`.
-function fetchError(error: unknown, abortController: AbortController | undefined): OdisError {
-  const code = abortController?.signal.aborted ? OdisErrorCode.ABORTED : OdisErrorCode.FETCH
-  return new OdisError(code, `${ErrorMessages.ODIS_FETCH_ERROR}: ${String(error)}`, {
-    cause: error,
-  })
 }
 
 function statusError(status: number): OdisError {
@@ -244,6 +295,18 @@ function statusError(status: number): OdisError {
   }
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+// Waits `ms` before the next attempt, or less when the caller aborts.
+function backOff(ms: number, signal: AbortSignal | undefined): Promise<void> {
+  if (signal?.aborted) {
+    return Promise.resolve()
+  }
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', done)
+      resolve()
+    }
+    const timer = setTimeout(done, ms)
+    signal?.addEventListener('abort', done)
+  })
 }

@@ -1,7 +1,10 @@
 import { Address } from '@celo/base'
-import { OdisError, OdisErrorCode } from './errors'
+import { OdisError, OdisErrorCode, throwIfAborted } from './errors'
+import { checkOptions, PnpQuotaOptions } from './options'
 import { CombinerEndpoint, PnpQuotaRequest, PnpQuotaResponseSchema } from './protocol'
 import { AuthSigner, getOdisPnpRequestAuth, queryOdis, ServiceContext } from './query'
+
+export type { PnpQuotaOptions }
 
 export interface PnpClientQuotaStatus {
   version: string
@@ -17,18 +20,25 @@ export interface PnpClientQuotaStatus {
  * @param account The address whose ODIS quota we are querying
  * @param signer Object containing the private key used to authenticate the ODIS request
  * @param context Specifies which ODIS combiner url should be queried (i.e. mainnet or celo-sepolia)
- * @param clientVersion Optional Specifies the client software version
- * @param sessionID Optional Used to track user sessions across the client and ODIS
- * @param abortController Optional Allows client to specify a timeout for the ODIS request
+ * @param options Optional `clientVersion`, `sessionID`, `signal` and `timeoutMs`
  */
+export function getPnpQuotaStatus(
+  account: Address,
+  signer: AuthSigner,
+  context: ServiceContext,
+  options?: PnpQuotaOptions,
+): Promise<PnpClientQuotaStatus>
+// `extra` holds the arguments past `options` that a 5.x positional call from JavaScript passes.
 export async function getPnpQuotaStatus(
   account: Address,
   signer: AuthSigner,
   context: ServiceContext,
-  clientVersion?: string,
-  sessionID?: string,
-  abortController?: AbortController,
+  options?: PnpQuotaOptions,
+  ...extra: unknown[]
 ): Promise<PnpClientQuotaStatus> {
+  checkOptions('getPnpQuotaStatus', 4, options, extra)
+  const { clientVersion, sessionID, signal, timeoutMs } = options ?? {}
+  throwIfAborted(signal)
   const body: PnpQuotaRequest = {
     account,
     version: clientVersion,
@@ -44,7 +54,7 @@ export async function getPnpQuotaStatus(
     {
       Authorization: await getOdisPnpRequestAuth(body, signer),
     },
-    abortController,
+    { signal, timeoutMs },
   )
 
   if (response.success) {

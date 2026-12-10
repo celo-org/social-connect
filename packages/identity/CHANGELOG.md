@@ -16,17 +16,72 @@
   - `SERVER`: a 5xx or any other status outside 2xx, `Unknown failure <status>`.
   - `RESPONSE`: a 2xx answer that is not JSON or does not match the response schema, `odisResponseError`.
   - `FETCH`: sending the request or reading the answer failed, `odisFetchError: ` followed by the runtime's error.
-  - `ABORTED`: the caller aborted through `abortController`, `odisFetchError: ` followed by the runtime's error.
+  - `TIMEOUT`: an attempt ran past `timeoutMs`, `odisFetchError: ` followed by the runtime's error.
+  - `ABORTED`: the caller's `signal` fired, `odisFetchError: ` followed by the runtime's error, or by `String(signal.reason)` when it fired before or between attempts.
   - `REFUSED`: `getBlindedIdentifierSignature` or `getPnpQuotaStatus` got an answer with `success: false`; the message is the answer's `error`.
 
-  The messages are those 5.x throws, and `ErrorMessages` keeps its values, so code that compares or matches the message keeps working. The text after `odisFetchError: ` is the runtime's own and not part of the contract. Retries go by the code: `FETCH`, `SERVER` and `RESPONSE` are tried three times, the others once.
+  The messages are those 5.x throws, and `ErrorMessages` keeps its values, so code that compares or matches the message keeps working. The text after `odisFetchError: ` is the runtime's own and not part of the contract. Retries go by the code: `FETCH`, `TIMEOUT`, `SERVER` and `RESPONSE` are tried three times, the others once.
 
   What is thrown changes in four cases:
 
   - A 2xx answer whose body fails while it is read throws `odisFetchError: ` followed by the runtime's error, with code `FETCH`. 5.x let the read error through, in Node node-fetch's `Invalid response body while trying to fetch <url>: ...`.
   - A 2xx answer whose body is empty or not JSON throws `odisResponseError`. 5.x let the parser's own error through, in Node node-fetch's `invalid json response body at <url> reason: ...`.
-  - An abort through `abortController` ends the call at once with code `ABORTED`. 5.x retried it twice before it threw `odisFetchError`.
+  - The caller's abort ends the call at once with code `ABORTED`. 5.x retried it twice before it threw `odisFetchError`.
   - For an answer with `success: false`, `getBlindedIdentifierSignature` and `getPnpQuotaStatus` throw an `OdisError` with code `REFUSED` and no `status`, where 5.x threw a plain `Error` with the same message. `queryOdis` still returns such an answer.
+
+- `getObfuscatedIdentifier`, `getBlindedIdentifierSignature`, `getPnpQuotaStatus` and `queryOdis` take their optional settings in an options object, their last parameter. The required parameters keep their places, so a five-argument `getObfuscatedIdentifier` call and a three-argument `getPnpQuotaStatus` call need no change.
+
+  - `getObfuscatedIdentifier(plaintextIdentifier, identifierPrefix, account, signer, context, blindingFactor?, clientVersion?, blsBlindingClient?, sessionID?, keyVersion?, abortController?)` becomes `getObfuscatedIdentifier(plaintextIdentifier, identifierPrefix, account, signer, context, options?)`, with `options` of type `ObfuscatedIdentifierOptions`: `blindingFactor`, `blsBlindingClient`, `clientVersion`, `sessionID`, `keyVersion`, `signal` and `timeoutMs`.
+  - `getBlindedIdentifierSignature(account, signer, context, base64BlindedMessage, clientVersion?, sessionID?, keyVersion?, abortController?)` becomes `getBlindedIdentifierSignature(account, signer, context, base64BlindedMessage, options?)`, with `BlindedSignatureOptions`: `clientVersion`, `sessionID`, `keyVersion`, `signal` and `timeoutMs`.
+  - `getPnpQuotaStatus(account, signer, context, clientVersion?, sessionID?, abortController?)` becomes `getPnpQuotaStatus(account, signer, context, options?)`, with `PnpQuotaOptions`: `clientVersion`, `sessionID`, `signal` and `timeoutMs`.
+  - `queryOdis(body, context, endpoint, responseSchema, headers, abortController?)` becomes `queryOdis(body, context, endpoint, responseSchema, headers, options?)`, with `OdisQueryOptions`: `signal` and `timeoutMs`.
+
+  `OdisQueryOptions` is exported from `@celo/identity/lib/odis/query`, `PnpQuotaOptions` from `@celo/identity/lib/odis/quota`, and `BlindedSignatureOptions` and `ObfuscatedIdentifierOptions` from `@celo/identity/lib/odis/identifier`.
+
+  Before:
+
+  ```ts
+  await OdisUtils.Identifier.getObfuscatedIdentifier(
+    phoneNumber,
+    OdisUtils.Identifier.IdentifierPrefix.PHONE_NUMBER,
+    account,
+    authSigner,
+    serviceContext,
+    blindingFactor,
+    undefined,
+    undefined,
+    sessionID,
+    undefined,
+    abortController,
+  )
+  ```
+
+  After:
+
+  ```ts
+  await OdisUtils.Identifier.getObfuscatedIdentifier(
+    phoneNumber,
+    OdisUtils.Identifier.IdentifierPrefix.PHONE_NUMBER,
+    account,
+    authSigner,
+    serviceContext,
+    { blindingFactor, sessionID, signal: abortController.signal },
+  )
+  ```
+
+  The `abortController` parameter is gone: pass its `signal` instead. The call then ends at once with code `ABORTED` when the signal fires, during an attempt or between attempts, and is not retried. A signal that has already fired ends the call before it blinds, signs or sends anything.
+
+  Each attempt has a time limit, `timeoutMs`, of 10 seconds unless you set it; 5.x had none, and a hung connection hung the call. It must be an integer from 1 to 2147483647. An attempt that runs out fails with code `TIMEOUT`, which is retried, so a call that never gets an answer ends after three times `timeoutMs` and 250 ms of waits between attempts.
+
+  A call with more arguments than the function declares, or with options that are not a plain object (an object literal or `Object.create(null)`), throws a `TypeError` before it signs or sends anything, as do an `abortController` key in the options, a `timeoutMs` out of range and a `signal` that has no `addEventListener` method, such as the `AbortController` itself. A 5.x positional call from JavaScript would otherwise lose its settings without a word: a blinding factor passed sixth would become the options, and a caller who relied on it for replays would pay quota on every call. The messages:
+
+  - `<function> takes at most <n> arguments; pass optional settings in the options object`
+  - `<function>: options must be a plain object`
+  - `timeoutMs must be an integer from 1 to 2147483647`
+  - `<function>: options.signal must be an AbortSignal`
+  - `<function>: use options.signal instead of options.abortController`
+
+  TypeScript refuses the 5.x positional calls at compile time, except `queryOdis(body, context, endpoint, responseSchema, headers, abortController)`: an `AbortController` has a `signal` field, so it passes for `OdisQueryOptions`, and the call throws the `TypeError` when it runs.
 
 - 2267c17: `@celo/identity` holds the identifier prefixes and the identifier hash, and does not depend on `@celo/odis-identifiers`, which gets no further releases. Import `IdentifierPrefix`, `getPrefixedIdentifier`, `getIdentifierHash` and `PEPPER_SEPARATOR` from `@celo/identity` as `OdisUtils.Identifier.<name>`, or from the deep path `@celo/identity/lib/odis/identifier`.
 
