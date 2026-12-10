@@ -43,11 +43,9 @@
   },
   "resolutions": {
     "node-fetch": "2.7.0",
-    "elliptic": "^6.6.1",
     "form-data@npm:~2.3.2": "^2.5.6",
     "tar": "^7.5.19",
-    "basic-ftp": "^6.0.0",
-    "body-parser@npm:1.20.3": "1.20.9"
+    "basic-ftp": "^6.0.0"
   },
   "dependenciesMeta": {
     "re2": {
