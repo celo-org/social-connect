@@ -10316,7 +10316,6 @@ __metadata:
     "@celo/abis": "npm:^13.0.0"
     "@celo/base": "npm:^7.0.0"
     "@celo/identity": "workspace:^"
-    blind-threshold-bls: "https://github.com/celo-org/blind-threshold-bls-wasm#3d1013a"
     prettier: "npm:2.7.1"
   languageName: unknown
   linkType: soft
