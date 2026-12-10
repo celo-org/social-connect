@@ -28,8 +28,7 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7
-      # Node 24's npm (11.21.3 in 24.23.0) is new enough for trusted publishing, which needs
-      # 11.5.1 or later.
+      # Node 24 ships npm new enough for trusted publishing, which needs 11.5.1 or later.
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
