@@ -519,8 +519,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@celo/identity@workspace:packages/identity"
   dependencies:
-    "@celo/base": "npm:^7.0.0"
-    "@celo/utils": "npm:8.0.3"
     "@noble/curves": "npm:^1.9.1"
     "@types/debug": "npm:^4.1.10"
     blind-threshold-bls: "npm:@celo/blind-threshold-bls@1.0.0-beta"
@@ -557,7 +555,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@celo/utils@npm:8.0.3, @celo/utils@npm:^8.0.0, @celo/utils@npm:^8.0.2, @celo/utils@npm:^8.0.3":
+"@celo/utils@npm:^8.0.0, @celo/utils@npm:^8.0.2, @celo/utils@npm:^8.0.3":
   version: 8.0.3
   resolution: "@celo/utils@npm:8.0.3"
   dependencies:

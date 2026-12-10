@@ -27,8 +27,6 @@
     "prepublish": "yarn build"
   },
   "dependencies": {
-    "@celo/base": "^7.0.0",
-    "@celo/utils": "8.0.3",
     "@noble/curves": "^1.9.1",
     "@types/debug": "^4.1.10",
     "blind-threshold-bls": "npm:@celo/blind-threshold-bls@1.0.0-beta",

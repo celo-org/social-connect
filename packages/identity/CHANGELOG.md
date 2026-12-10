@@ -102,9 +102,9 @@
 
 - 2267c17: `@celo/identity` holds the identifier prefixes and the identifier hash, and does not depend on `@celo/odis-identifiers`, which gets no further releases. Import `IdentifierPrefix`, `getPrefixedIdentifier`, `getIdentifierHash` and `PEPPER_SEPARATOR` from `@celo/identity` as `OdisUtils.Identifier.<name>`, or from the deep path `@celo/identity/lib/odis/identifier`.
 
-  `getIdentifierHash` in `@celo/identity` takes `(plaintextIdentifier, identifierPrefix, pepper)` and supplies the hash function, `soliditySha3`, itself. The function of the same name in `@celo/odis-identifiers` takes the hash function as its first parameter.
+  `getIdentifierHash` in `@celo/identity` takes `(plaintextIdentifier, identifierPrefix, pepper)` and supplies the hash function itself. The function of the same name in `@celo/odis-identifiers` takes the hash function as its first parameter.
 
-  Code that needs only these four names, such as a browser bundle that used `@celo/odis-identifiers` because it had no dependencies, can import them from `@celo/identity/lib/odis/identifier-hash`. That module imports nothing, and its `getIdentifierHash` keeps the old signature, with the hash function first. The two paths above also load the BLS client, `@celo/utils` and Node's `crypto`.
+  Code that needs only these four names, such as a browser bundle that used `@celo/odis-identifiers` because it had no dependencies, can import them from `@celo/identity/lib/odis/identifier-hash`. That module imports nothing, and its `getIdentifierHash` keeps the old signature, with the hash function first. The two paths above also load the BLS client, viem and Node's `crypto`.
 
 - a02a15b: `@celo/identity` owns the ODIS protocol types and does not depend on `@celo/phone-number-privacy-common`, which gets no further releases. Import these from `@celo/identity`:
 
@@ -201,7 +201,7 @@
 
 - fe06bbf: Declare `viem` as a dependency. The package imports it at runtime, so installing it in a project without viem failed with `Cannot find module 'viem'`.
 - d037271: The error for a phone number that is not in E.164 format no longer contains the number, because callers may log or report the message. It reads `Invalid phone number, expected E.164 format`.
-- 3ac8121: `@celo/identity` depends on `@celo/utils` 8.0.3 exactly. Its `soliditySha3` makes the identifier hashes, and the rewrite of `soliditySha3` on `@celo/utils`' development branch, not yet released, hashes strings that begin or end with a zero byte differently. A release of it as 8.x would otherwise change those hashes without notice.
+- `@celo/identity` no longer depends on `@celo/utils` or `@celo/base`. It computes the identifier hash itself, with the same result as `soliditySha3` in `@celo/utils` 8.0.3 for every string, including strings that begin or end with a zero byte, so a later `@celo/utils` release cannot change identifier hashes. Phone numbers are checked against the same E.164 rule as before. An app that imports either package itself must declare it in its own dependencies.
 - The package no longer contains the Jest mock `lib/__mocks__/cross-fetch`, which only the package's own tests use.
 - When `queryOdis` gets no answer from ODIS, the `odisFetchError` it throws carries the error from `fetch` as its `cause`. The message is unchanged.
 - DEK signatures are made with `@noble/curves` instead of `elliptic`, which `@celo/identity` no longer depends on. Every key that signed before gives the same signature. A key that is zero after reduction modulo the curve order, such as a key that starts with `0X` or a space, the curve order itself, `''` or `'0x'`, now makes `signWithRawKey`, `getBlindedIdentifierSignature` and `getPnpQuotaStatus` throw `Invalid DEK private key` before a request is sent. Before, the request went out with a signature that matches no DEK and failed with `odisAuthError`. Without a `blindingFactor`, `getObfuscatedIdentifier` seeds the blinding with the key, so a key shorter than 32 characters still fails while blinding, as in 5.x; a longer one throws `Invalid DEK private key` before the request.

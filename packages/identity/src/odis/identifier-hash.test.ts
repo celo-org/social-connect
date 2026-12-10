@@ -1,6 +1,5 @@
-import { soliditySha3 } from '@celo/utils/lib/solidity'
 import { getIdentifierHash, IdentifierPrefix } from './identifier-hash'
-const sha3 = (v: string) => soliditySha3({ type: 'string', value: v })
+import { sha3 } from './sha3'
 
 const TEST_SALT = 'abcdefg'
 const TEST_PLAINTEXT_IDENTIFIER = '+testIdentifier@'
