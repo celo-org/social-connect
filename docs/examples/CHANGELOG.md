@@ -8,7 +8,7 @@
 
   - Removed: `OdisContextName.ALFAJORES`, `ODIS_ALFAJORES_CONTEXT_PNP` and `ODIS_ALFAJORES_CONTEXT_DOMAINS`. Use `OdisContextName.CELO_SEPOLIA` and `ODIS_CELO_SEPOLIA_CONTEXT`.
 
-- `WebBlsBlindingClient.blindMessage` takes its `seed` as a `Uint8Array` instead of a `Buffer`, to match `BlsBlindingClient` in `@celo/identity`.
+- Remove the web blinding client, `blinding/webBlindingClient.ts` and its `blind_threshold_bls_bg.wasm`, and the `blind-threshold-bls` dependency. The client could not run: the workspace got the Node build of `blind-threshold-bls`, which has no `init`, and the web build it needs comes from an archived repository. `docs/privacy.md` says what a blinding client for browsers and React Native must do.
 
 ## 1.0.2
 
