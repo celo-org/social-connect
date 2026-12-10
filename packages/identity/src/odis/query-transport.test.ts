@@ -1,6 +1,12 @@
 import { createServer, IncomingHttpHeaders, Server, ServerResponse } from 'node:http'
 import { AddressInfo } from 'node:net'
-import { getBlindedIdentifierSignature } from './identifier'
+import { BlsBlindingClient } from './bls-blinding-client'
+import {
+  getBlindedIdentifierSignature,
+  getObfuscatedIdentifier,
+  IdentifierPrefix,
+  ObfuscatedIdentifierOptions,
+} from './identifier'
 import {
   AuthenticationMethod,
   CombinerEndpoint,
@@ -10,7 +16,14 @@ import {
   SignMessageRequest,
   signWithRawKey,
 } from './protocol'
-import { EncryptionKeySigner, OdisError, OdisErrorCode, queryOdis, ServiceContext } from './query'
+import {
+  EncryptionKeySigner,
+  OdisError,
+  OdisErrorCode,
+  OdisQueryOptions,
+  queryOdis,
+  ServiceContext,
+} from './query'
 
 // These tests run the real `fetch` against a local server, since a stubbed `Response` cannot fail
 // halfway through its body.
@@ -101,15 +114,29 @@ const quotaRequest = expect.objectContaining({
   body: JSON.stringify(quotaBody),
 })
 
-function queryQuota(controller?: AbortController) {
+function queryQuota(options?: OdisQueryOptions) {
   return queryOdis(
     quotaBody,
     serviceContext,
     CombinerEndpoint.PNP_QUOTA,
     PnpQuotaResponseSchema,
     { Authorization: 'authorization' },
-    controller,
+    options,
   )
+}
+
+const signatureAnswer = {
+  success: true,
+  version: '1.0.0',
+  signature: '0Uj+qoAu7ASMVvm6hvcUGx2eO/cmNdyEgGn0mSoZH8/dujrC1++SZ1N6IP6v2I8A',
+  performedQueryCount: 5,
+  totalQuota: 10,
+}
+const blindedMessage = Buffer.from('twit://twitterHandle').toString('base64')
+const signBody: SignMessageRequest = {
+  account: mockAccount,
+  blindedQueryPhoneNumber: blindedMessage,
+  authenticationMethod: AuthenticationMethod.ENCRYPTION_KEY,
 }
 
 // What `call` rejected with. Fails the test when it resolved.
@@ -168,11 +195,14 @@ describe('queryOdis against a server', () => {
   })
 
   it('throws ABORTED when the caller aborts after the headers, after one request', async () => {
-    answer = (res) => sendHeadersAndPartOfTheBody(res)
+    const headersSent = new Promise<void>((resolve) => {
+      answer = (res) => sendHeadersAndPartOfTheBody(res, resolve)
+    })
     const responses = recordFetches()
     const controller = new AbortController()
 
-    const call = queryQuota(controller)
+    const call = queryQuota({ signal: controller.signal })
+    await headersSent
     expect(responses).toHaveLength(1)
     expect((await responses[0])?.status).toBe(200)
     controller.abort()
@@ -183,36 +213,19 @@ describe('queryOdis against a server', () => {
     expect(error.message).toBe(`odisFetchError: ${String(error.cause)}`)
     expect(error).not.toHaveProperty('status')
     expect(received).toEqual([quotaRequest])
-    // A retry on the aborted signal would fail before it reached the server, so count the fetches.
     expect(responses).toHaveLength(1)
+    // A retry here would end at the abort check before it fetched, with the same reason as this
+    // abort, so this test cannot tell. The stubbed-fetch test "throws ABORTED for any fetch error
+    // once the caller's signal fired, without retrying" pins that an abort is not retried.
   })
 
   it('sends the same body, Authorization and key version on each attempt of a sign request', async () => {
-    const signatureAnswer = {
-      success: true,
-      version: '1.0.0',
-      signature: '0Uj+qoAu7ASMVvm6hvcUGx2eO/cmNdyEgGn0mSoZH8/dujrC1++SZ1N6IP6v2I8A',
-      performedQueryCount: 5,
-      totalQuota: 10,
-    }
     answer = (res, index) => (index === 0 ? sendStatus(res, 503) : sendJson(res, signatureAnswer))
-    const blindedMessage = Buffer.from('twit://twitterHandle').toString('base64')
-    const signBody: SignMessageRequest = {
-      account: mockAccount,
-      blindedQueryPhoneNumber: blindedMessage,
-      authenticationMethod: AuthenticationMethod.ENCRYPTION_KEY,
-    }
 
     await expect(
-      getBlindedIdentifierSignature(
-        mockAccount,
-        authSigner,
-        serviceContext,
-        blindedMessage,
-        undefined,
-        undefined,
-        2,
-      ),
+      getBlindedIdentifierSignature(mockAccount, authSigner, serviceContext, blindedMessage, {
+        keyVersion: 2,
+      }),
     ).resolves.toBe(signatureAnswer.signature)
 
     const signRequest = expect.objectContaining({
@@ -226,4 +239,111 @@ describe('queryOdis against a server', () => {
     })
     expect(received).toEqual([signRequest, signRequest])
   })
+
+  it('throws TIMEOUT when the body stalls after the headers, after three requests', async () => {
+    answer = (res) => sendHeadersAndPartOfTheBody(res)
+    const responses = recordFetches()
+
+    const error = await rejectionOf(queryQuota({ timeoutMs: 50 }))
+
+    expect(error.code).toBe(OdisErrorCode.TIMEOUT)
+    expect(error.cause).toBeDefined()
+    expect(error.message).toBe(`odisFetchError: ${String(error.cause)}`)
+    expect(error).not.toHaveProperty('status')
+    expect(received).toEqual([quotaRequest, quotaRequest, quotaRequest])
+    // Every fetch got its headers, so each attempt ran out reading the body.
+    const statuses = (await Promise.all(responses)).map((response) => response.status)
+    expect(statuses).toEqual([200, 200, 200])
+  })
+
+  it('throws ABORTED without a request when the caller aborted before the call', async () => {
+    answer = (res) => sendJson(res, quotaAnswer)
+    const responses = recordFetches()
+    const controller = new AbortController()
+    controller.abort()
+
+    const error = await rejectionOf(queryQuota({ signal: controller.signal }))
+
+    expect(error.code).toBe(OdisErrorCode.ABORTED)
+    expect(error.message).toBe(`odisFetchError: ${String(controller.signal.reason)}`)
+    expect(error).not.toHaveProperty('status')
+    expect(received).toEqual([])
+    expect(responses).toHaveLength(0)
+  })
+
+  it('throws ABORTED at once when the caller aborts while it waits to retry', async () => {
+    const serverAnswered = new Promise<void>((resolve) => {
+      answer = (res) => {
+        sendStatus(res, 500)
+        resolve()
+      }
+    })
+    const responses = recordFetches()
+    const controller = new AbortController()
+
+    const rejection = rejectionOf(queryQuota({ signal: controller.signal }))
+    await serverAnswered
+    // The client has the 500. Its body is cancelled at once, so 20 ms later the call is in the
+    // 100 ms wait before the second attempt.
+    expect((await responses[0])?.status).toBe(500)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const abortedAt = performance.now()
+    controller.abort()
+    const error = await rejection
+    const settledAt = performance.now()
+
+    expect(error.code).toBe(OdisErrorCode.ABORTED)
+    expect(error.message).toBe(`odisFetchError: ${String(controller.signal.reason)}`)
+    expect(settledAt - abortedAt).toBeLessThan(50)
+    expect(received).toEqual([quotaRequest])
+    expect(responses).toHaveLength(1)
+  })
+
+  it('sends keyVersion 0 as the key version header and an empty sessionID in the body', async () => {
+    answer = (res) => sendJson(res, signatureAnswer)
+
+    await expect(
+      getBlindedIdentifierSignature(mockAccount, authSigner, serviceContext, blindedMessage, {
+        keyVersion: 0,
+        sessionID: '',
+      }),
+    ).resolves.toBe(signatureAnswer.signature)
+
+    expect(received).toHaveLength(1)
+    expect(received[0]?.headers[KEY_VERSION_HEADER]).toBe('0')
+    expect(JSON.parse(received[0]?.body ?? '')).toStrictEqual({ ...signBody, sessionID: '' })
+  })
+
+  it.each([
+    ['the DEK', {}],
+    ['a blinding factor', { blindingFactor: 'a private blinding factor' }],
+  ])(
+    'sends neither the seed nor the blinding client when it blinds with %s',
+    async (_, options: ObfuscatedIdentifierOptions) => {
+      answer = (res) => sendJson(res, signatureAnswer)
+      // A blinding client with state of its own, which must stay on the client.
+      const blsBlindingClient: BlsBlindingClient & { secret: string } = {
+        secret: 'state of the blinding client',
+        blindMessage: async () => blindedMessage,
+        unblindAndVerifyMessage: async (signature) => signature,
+      }
+
+      await getObfuscatedIdentifier(
+        'twitterHandle',
+        IdentifierPrefix.TWITTER,
+        mockAccount,
+        authSigner,
+        serviceContext,
+        { ...options, blsBlindingClient },
+      )
+
+      expect(received).toHaveLength(1)
+      const body = received[0]?.body ?? ''
+      expect(JSON.parse(body)).toStrictEqual(signBody)
+      const sent = body + JSON.stringify(received[0]?.headers)
+      for (const secret of [rawKey, 'a private blinding factor', blsBlindingClient.secret]) {
+        expect(sent).not.toContain(secret)
+      }
+    },
+  )
 })

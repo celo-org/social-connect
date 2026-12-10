@@ -7,7 +7,7 @@ import {
   getPepperFromThresholdSignature,
   IdentifierPrefix,
 } from './identifier'
-import { CombinerEndpoint } from './protocol'
+import { CombinerEndpoint, KEY_VERSION_HEADER } from './protocol'
 import {
   AuthenticationMethod,
   EncryptionKeySigner,
@@ -251,6 +251,79 @@ describe(getObfuscatedIdentifier, () => {
       ).rejects.toThrow(new Error('Invalid phone number, expected E.164 format'))
       expect(fetchSpy).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('the options of getObfuscatedIdentifier', () => {
+  it('reach the request and the blinding client', async () => {
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => Response.json(signatureAnswer))
+    const blindedByTheGivenClient = Buffer.from('blinded by the given client').toString('base64')
+    const blsBlindingClient = {
+      blindMessage: jest.fn(async () => blindedByTheGivenClient),
+      unblindAndVerifyMessage: jest.fn(async (signature: string) => signature),
+    }
+
+    await expect(
+      getObfuscatedIdentifier(
+        mockOffchainIdentifier,
+        IdentifierPrefix.TWITTER,
+        mockAccount,
+        authSigner,
+        serviceContext,
+        {
+          clientVersion: '1.2.3',
+          sessionID: 'session',
+          keyVersion: 3,
+          blindingFactor: 'blinding factor',
+          blsBlindingClient,
+        },
+      ),
+    ).resolves.toMatchObject({ unblindedSignature: signatureAnswer.signature })
+
+    expect(blsBlindingClient.blindMessage.mock.calls).toEqual([
+      [twitterRequestBody.blindedQueryPhoneNumber, Buffer.from('blinding factor')],
+    ])
+    expect(blsBlindingClient.unblindAndVerifyMessage.mock.calls).toEqual([
+      [signatureAnswer.signature],
+    ])
+    expect(fetchSpy.mock.calls).toEqual([
+      [
+        endpoint,
+        expect.objectContaining({
+          body: JSON.stringify({
+            account: mockAccount,
+            blindedQueryPhoneNumber: blindedByTheGivenClient,
+            version: '1.2.3',
+            authenticationMethod: AuthenticationMethod.ENCRYPTION_KEY,
+            sessionID: 'session',
+          }),
+          headers: expect.objectContaining({ [KEY_VERSION_HEADER]: '3' }),
+        }),
+      ],
+    ])
+  })
+
+  it('blind with the DEK of an EncryptionKeySigner when there is no blinding factor', async () => {
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(signatureAnswer))
+    const blsBlindingClient = {
+      blindMessage: jest.fn(async (message: string) => message),
+      unblindAndVerifyMessage: jest.fn(async (signature: string) => signature),
+    }
+
+    await getObfuscatedIdentifier(
+      mockOffchainIdentifier,
+      IdentifierPrefix.TWITTER,
+      mockAccount,
+      authSigner,
+      serviceContext,
+      { blsBlindingClient },
+    )
+
+    expect(blsBlindingClient.blindMessage.mock.calls).toEqual([
+      [twitterRequestBody.blindedQueryPhoneNumber, Buffer.from(rawKey)],
+    ])
   })
 })
 

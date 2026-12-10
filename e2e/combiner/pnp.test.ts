@@ -269,7 +269,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
           ACCOUNT_ADDRESS,
           walletAuthSigner,
           SERVICE_CONTEXT,
-          Buffer.from(randomBytes(32)).toString('base64'),
+          { blindingFactor: Buffer.from(randomBytes(32)).toString('base64') },
         )
         const quotaRes = await OdisUtils.Quota.getPnpQuotaStatus(
           ACCOUNT_ADDRESS,
@@ -296,7 +296,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
           ACCOUNT_ADDRESS,
           walletAuthSigner,
           SERVICE_CONTEXT,
-          replayedBlindingFactor,
+          { blindingFactor: replayedBlindingFactor },
         )
         await OdisUtils.Identifier.getObfuscatedIdentifier(
           PHONE_NUMBER,
@@ -328,7 +328,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
           ACCOUNT_ADDRESS,
           walletAuthSigner,
           SERVICE_CONTEXT,
-          replayedBlindingFactor,
+          { blindingFactor: replayedBlindingFactor },
         )
         threshold_bls.verify(
           Buffer.from(SERVICE_CONTEXT.odisPubKey, 'base64'),
@@ -375,11 +375,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
         ACCOUNT_ADDRESS,
         dekAuthSigner(0),
         SERVICE_CONTEXT,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        1,
+        { keyVersion: 1 },
       )
       threshold_bls.verify(
         Buffer.from(SERVICE_CONTEXT.odisPubKey, 'base64'),
@@ -395,11 +391,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
         ACCOUNT_ADDRESS,
         dekAuthSigner(0),
         SERVICE_CONTEXT,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        1.5,
+        { keyVersion: 1.5 },
       )
       threshold_bls.verify(
         Buffer.from(SERVICE_CONTEXT.odisPubKey, 'base64'),
@@ -416,11 +408,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
           ACCOUNT_ADDRESS,
           dekAuthSigner(0),
           SERVICE_CONTEXT,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          10,
+          { keyVersion: 10 },
         ),
       ).rejects.toThrow(ErrorMessages.ODIS_INPUT_ERROR)
     })
@@ -433,11 +421,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
           'not an address',
           dekAuthSigner(0),
           SERVICE_CONTEXT,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          1,
+          { keyVersion: 1 },
         ),
       ).rejects.toThrow(ErrorMessages.ODIS_INPUT_ERROR)
     })
@@ -450,11 +434,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
           ACCOUNT_ADDRESS,
           dekAuthSigner(0),
           SERVICE_CONTEXT,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          1,
+          { keyVersion: 1 },
         ),
       ).rejects.toThrow(new Error('Invalid phone number, expected E.164 format'))
     })

@@ -3,13 +3,14 @@ import { soliditySha3 } from '@celo/utils/lib/solidity'
 import { createHash } from 'crypto'
 import debugFactory from 'debug'
 import { BlsBlindingClient, WasmBlsBlindingClient } from './bls-blinding-client'
-import { OdisError, OdisErrorCode } from './errors'
+import { OdisError, OdisErrorCode, throwIfAborted } from './errors'
 import {
   IdentifierPrefix,
   PEPPER_SEPARATOR,
   getIdentifierHash as baseGetIdentifierHash,
   getPrefixedIdentifier,
 } from './identifier-hash'
+import { BlindedSignatureOptions, checkOptions, ObfuscatedIdentifierOptions } from './options'
 import {
   CombinerEndpoint,
   KEY_VERSION_HEADER,
@@ -24,6 +25,8 @@ import {
   getOdisPnpRequestAuth,
   queryOdis,
 } from './query'
+
+export type { BlindedSignatureOptions, ObfuscatedIdentifierOptions }
 
 const debug = debugFactory('kit:odis:identifier')
 const sha3 = (v: string) => soliditySha3({ type: 'string', value: v })
@@ -98,26 +101,32 @@ export interface IdentifierHashDetails {
  * @param account The address making the request to ODIS, from which quota will be charged
  * @param signer Object containing the private key used to authenticate the ODIS request
  * @param context Specifies which ODIS combiner url should be queried (i.e. mainnet or celo-sepolia)
- * @param blindingFactor Optional Private seed used to blind identifers before they are sent to ODIS
- * @param clientVersion Optional Specifies the client software version
- * @param blsBlindingClient Optional Performs blinding and unblinding, defaults to WasmBlsBlindingClient
- * @param sessionID Optional Used to track user sessions across the client and ODIS
- * @param keyVersion Optional For testing. Specifies which version key ODIS should use
- * @param abortController Optional Allows client to specify a timeout for the ODIS request
+ * @param options Optional `blindingFactor`, `blsBlindingClient`, `clientVersion`, `sessionID`,
+ * `keyVersion`, `signal` and `timeoutMs`
  */
+export function getObfuscatedIdentifier(
+  plaintextIdentifier: string,
+  identifierPrefix: IdentifierPrefix,
+  account: string,
+  signer: AuthSigner,
+  context: ServiceContext,
+  options?: ObfuscatedIdentifierOptions,
+): Promise<IdentifierHashDetails>
+// `extra` holds the arguments past `options` that a 5.x positional call from JavaScript passes.
 export async function getObfuscatedIdentifier(
   plaintextIdentifier: string,
   identifierPrefix: IdentifierPrefix,
   account: string,
   signer: AuthSigner,
   context: ServiceContext,
-  blindingFactor?: string,
-  clientVersion?: string,
-  blsBlindingClient?: BlsBlindingClient,
-  sessionID?: string,
-  keyVersion?: number,
-  abortController?: AbortController,
+  options?: ObfuscatedIdentifierOptions,
+  ...extra: unknown[]
 ): Promise<IdentifierHashDetails> {
+  checkOptions('getObfuscatedIdentifier', 6, options, extra)
+  // A signal that has fired ends the call before a wallet is asked to sign.
+  throwIfAborted(options?.signal)
+  // The blinding settings stay here; the rest goes with the signature request.
+  const { blindingFactor, blsBlindingClient, ...signatureOptions } = options ?? {}
   debug('Getting identifier pepper')
 
   let seed: Buffer | undefined
@@ -128,15 +137,16 @@ export async function getObfuscatedIdentifier(
   }
 
   // Fallback to using Wasm version if not specified
-  if (!blsBlindingClient) {
+  let blindingClient = blsBlindingClient
+  if (!blindingClient) {
     debug('No BLSBlindingClient found, using WasmBlsBlindingClient')
-    blsBlindingClient = new WasmBlsBlindingClient(context.odisPubKey)
+    blindingClient = new WasmBlsBlindingClient(context.odisPubKey)
   }
 
   const base64BlindedMessage = await getBlindedIdentifier(
     plaintextIdentifier,
     identifierPrefix,
-    blsBlindingClient,
+    blindingClient,
     seed,
   )
 
@@ -145,17 +155,14 @@ export async function getObfuscatedIdentifier(
     signer,
     context,
     base64BlindedMessage,
-    clientVersion,
-    sessionID,
-    keyVersion,
-    abortController,
+    signatureOptions,
   )
 
   return getObfuscatedIdentifierFromSignature(
     plaintextIdentifier,
     identifierPrefix,
     base64BlindSig,
-    blsBlindingClient,
+    blindingClient,
   )
 }
 
@@ -200,21 +207,27 @@ export async function getBlindedIdentifier(
  * @param signer Object containing the private key used to authenticate the ODIS request
  * @param context Specifies which ODIS combiner url should be queried (i.e. mainnet or celo-sepolia)
  * @param base64BlindedMessage The blinded prefixed identifier to be sent to ODIS
- * @param clientVersion Optional Specifies the client software version
- * @param sessionID Optional Used to track user sessions across the client and ODIS
- * @param keyVersion Optional For testing. Specifies which version key ODIS should use
- * @param abortController Optional Allows client to specify a timeout for the ODIS request
+ * @param options Optional `clientVersion`, `sessionID`, `keyVersion`, `signal` and `timeoutMs`
  */
+export function getBlindedIdentifierSignature(
+  account: string,
+  signer: AuthSigner,
+  context: ServiceContext,
+  base64BlindedMessage: string,
+  options?: BlindedSignatureOptions,
+): Promise<string>
+// `extra` holds the arguments past `options` that a 5.x positional call from JavaScript passes.
 export async function getBlindedIdentifierSignature(
   account: string,
   signer: AuthSigner,
   context: ServiceContext,
   base64BlindedMessage: string,
-  clientVersion?: string,
-  sessionID?: string,
-  keyVersion?: number,
-  abortControlller?: AbortController,
+  options?: BlindedSignatureOptions,
+  ...extra: unknown[]
 ): Promise<string> {
+  checkOptions('getBlindedIdentifierSignature', 5, options, extra)
+  const { clientVersion, sessionID, keyVersion, signal, timeoutMs } = options ?? {}
+  throwIfAborted(signal)
   const body: SignMessageRequest = {
     account,
     blindedQueryPhoneNumber: base64BlindedMessage,
@@ -232,7 +245,7 @@ export async function getBlindedIdentifierSignature(
       [KEY_VERSION_HEADER]: keyVersion?.toString(),
       Authorization: await getOdisPnpRequestAuth(body, signer),
     },
-    abortControlller,
+    { signal, timeoutMs },
   )
 
   if (!response.success) {
