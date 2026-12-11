@@ -161,6 +161,14 @@ or `sqlite:path`). The TS signer's `DB_TYPE`, `DB_HOST`, `DB_PORT`, `DB_USERNAME
 statement, default 1000. On Postgres the server enforces it, and it also limits the wait for a free
 connection. On SQLite it is the wait for a lock. Pruning and the legacy import are not limited.
 
+At startup the signer waits up to 60 s for a Postgres database it cannot reach: a host name that
+does not resolve, or a connection that is refused or times out. It tries again every second and logs
+each failed try at WARN as `Postgres is not reachable yet, trying again`. After a node is lost, the
+signer can start before its database has an address. Any other error, such as a wrong password,
+stops the signer at once with `failed to connect to Postgres`, as does a database still unreachable
+after 60 s. A database that never answers stops the start after at most 61 s plus `DB_TIMEOUT`,
+so a startup probe must allow that long.
+
 Three cases stop the signer at startup, so a manifest written for the TS signer cannot start it on an
 empty database:
 

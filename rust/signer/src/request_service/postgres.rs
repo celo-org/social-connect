@@ -30,6 +30,41 @@ async fn read_used_quota(
         .unwrap_or(0))
 }
 
+/// How long the start keeps trying to reach the database.
+const STARTUP_WAIT: Duration = Duration::from_secs(60);
+
+/// The pause between two tries to reach the database at startup.
+const STARTUP_RETRY_DELAY: Duration = Duration::from_secs(1);
+
+/// Opens the pool, trying again while the database cannot be reached and
+/// `startup_wait` has not passed. A failed host name lookup and a refused or
+/// timed out connection count as not reached; any other error, such as a wrong
+/// password, is returned at once. Each try takes up to `timeout`, within which
+/// sqlx itself retries a refused connection.
+async fn connect_at_startup(
+    options: PgConnectOptions,
+    timeout: Duration,
+    startup_wait: Duration,
+) -> Result<PgPool, sqlx::Error> {
+    let deadline = tokio::time::Instant::now() + startup_wait;
+    loop {
+        let result = PgPoolOptions::new()
+            .max_connections(10)
+            .acquire_timeout(timeout)
+            .connect_with(options.clone())
+            .await;
+        match result {
+            Err(error @ (sqlx::Error::Io(_) | sqlx::Error::PoolTimedOut))
+                if tokio::time::Instant::now() < deadline =>
+            {
+                tracing::warn!(%error, "Postgres is not reachable yet, trying again");
+                tokio::time::sleep(STARTUP_RETRY_DELAY).await;
+            }
+            result => return result,
+        }
+    }
+}
+
 /// PostgreSQL-backed [`PnpRequestService`], using the same canonical
 /// `requests`/`accounts` schema as the SQLite backend.
 pub struct PostgresPnpRequestService {
@@ -46,7 +81,19 @@ impl PostgresPnpRequestService {
     /// limit, so a stalled query is cancelled and its connection can be used
     /// again. A sign request keeps running after its caller has gone; without
     /// the limit, stalled queries would hold every connection of the pool.
+    ///
+    /// A database that cannot be reached is tried again for [`STARTUP_WAIT`]. After
+    /// a node is lost, the signer can start before its database has an address or
+    /// accepts connections.
     pub async fn new(url: &str, timeout: Duration) -> Result<Self, OdisError> {
+        Self::new_waiting(url, timeout, STARTUP_WAIT).await
+    }
+
+    async fn new_waiting(
+        url: &str,
+        timeout: Duration,
+        startup_wait: Duration,
+    ) -> Result<Self, OdisError> {
         let untimed_options: PgConnectOptions = url.parse().map_err(|e| {
             tracing::error!("invalid Postgres URL: {e}");
             OdisError::DatabaseError
@@ -54,10 +101,7 @@ impl PostgresPnpRequestService {
         let options = untimed_options
             .clone()
             .options([("statement_timeout", timeout.as_millis().to_string())]);
-        let pool = PgPoolOptions::new()
-            .max_connections(10)
-            .acquire_timeout(timeout)
-            .connect_with(options)
+        let pool = connect_at_startup(options, timeout, startup_wait)
             .await
             .map_err(|e| {
                 tracing::error!("failed to connect to Postgres: {e}");
@@ -265,5 +309,59 @@ impl PnpRequestService for PostgresPnpRequestService {
         .map_err(failed)?;
         tx.commit().await.map_err(failed)?;
         Ok(result.rows_affected())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use odis_common::logging::LogCapture;
+
+    use super::*;
+
+    /// After a node is lost, the signer can start before its database has an address, so the
+    /// database's host name does not resolve yet. The start tries again until the startup wait is
+    /// over, and then fails.
+    #[tokio::test]
+    async fn a_host_name_that_does_not_resolve_is_tried_until_the_startup_wait_is_over() {
+        let capture = LogCapture::default();
+        let guard = capture.install(tracing::Level::WARN);
+        let wait = Duration::from_secs(2);
+
+        let started = Instant::now();
+        // A name under `.invalid` never resolves (RFC 6761).
+        let result = PostgresPnpRequestService::new_waiting(
+            "postgres://odis:odis@odis-database.invalid:5432/odis",
+            Duration::from_secs(1),
+            wait,
+        )
+        .await;
+        let elapsed = started.elapsed();
+        drop(guard);
+
+        assert_eq!(result.err(), Some(OdisError::DatabaseError));
+        assert!(
+            elapsed >= wait && elapsed < wait + Duration::from_secs(3),
+            "took {elapsed:?}"
+        );
+        let lines = capture.lines();
+        let (last, retries) = lines.split_last().expect("nothing was logged");
+        assert!(!retries.is_empty(), "tried only once: {lines:?}");
+        for line in retries {
+            assert_eq!(line["level"], "WARN", "{line}");
+            assert_eq!(
+                line["message"], "Postgres is not reachable yet, trying again",
+                "{line}"
+            );
+        }
+        assert_eq!(last["level"], "ERROR", "{last}");
+        assert!(
+            last["message"]
+                .as_str()
+                .unwrap()
+                .starts_with("failed to connect to Postgres: error communicating with database: "),
+            "{last}"
+        );
     }
 }
