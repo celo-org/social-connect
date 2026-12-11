@@ -39,12 +39,15 @@ pub struct Config {
 }
 
 /// A signer list entry as written in `PNP_ODIS_SERVICES_SIGNERS`. Other fields,
-/// such as the TS combiner's `fallbackUrl`, are ignored.
+/// such as the TS combiner's `fallbackUrl`, are ignored, except for names that
+/// differ from `shareIndex` only by case or `_`/`-` separators.
 #[derive(Deserialize)]
 struct RawSigner {
     url: String,
     #[serde(rename = "shareIndex")]
     share_index: Option<u32>,
+    #[serde(flatten)]
+    other_fields: std::collections::BTreeMap<String, serde::de::IgnoredAny>,
 }
 
 /// A key version list entry as written in `PNP_KEYS_VERSIONS`.
@@ -78,12 +81,31 @@ fn parse_duration_ms(name: &str, default: u64) -> Result<Duration, ConfigError> 
     Ok(Duration::from_millis(millis))
 }
 
+fn is_share_index_spelling(name: &str) -> bool {
+    name.chars()
+        .filter(|ch| !matches!(*ch, '_' | '-'))
+        .collect::<String>()
+        .eq_ignore_ascii_case("shareIndex")
+}
+
 fn parse_signers() -> Result<Vec<SignerEntry>, ConfigError> {
     const NAME: &str = "PNP_ODIS_SERVICES_SIGNERS";
     let raw: Vec<RawSigner> = parse_json_env(
         NAME,
         "must be a JSON list of objects with a string url, such as [{\"url\":\"http://signer\"}]",
     )?;
+    for (i, signer) in raw.iter().enumerate() {
+        if let Some(field) = signer
+            .other_fields
+            .keys()
+            .find(|field| is_share_index_spelling(field.as_str()))
+        {
+            return Err(invalid(
+                NAME,
+                format!("signer {} has field {field:?}; use `shareIndex`", i + 1),
+            ));
+        }
+    }
     let signers: Vec<SignerEntry> = raw
         .into_iter()
         .map(|s| SignerEntry {
@@ -457,6 +479,24 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn signer_entries_reject_share_index_case_and_separator_variants() {
+        for spelling in ["share_index", "shareindex", "SHARE-INDEX"] {
+            let signers = format!(r#"[{{"url":"http://a","{spelling}":2}},{{"url":"http://b"}}]"#);
+            let result = from_env_with(&[("PNP_ODIS_SERVICES_SIGNERS", Some(&signers))]);
+            assert!(result.is_err(), "expected {spelling} to be rejected");
+            let error = result.unwrap_err();
+
+            assert_eq!(
+                error.to_string(),
+                format!(
+                    "invalid value for PNP_ODIS_SERVICES_SIGNERS: signer 1 has field \
+                     {spelling:?}; use `shareIndex`"
+                )
+            );
+        }
     }
 
     /// A case name, the variables it overrides (`None` removes one), and the
