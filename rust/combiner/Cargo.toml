@@ -13,6 +13,7 @@ async-trait = { workspace = true }
 axum = { workspace = true }
 base64 = { workspace = true }
 bincode = { workspace = true }
+celo-threshold-bls = { workspace = true }
 dotenvy = { workspace = true }
 futures = { workspace = true }
 hex = { workspace = true }
@@ -27,7 +28,6 @@ rustls = { workspace = true, features = ["logging"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
-threshold-bls = { workspace = true }
 tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread", "time"] }
 tower-http = { workspace = true, features = ["limit"] }
 tracing = { workspace = true }

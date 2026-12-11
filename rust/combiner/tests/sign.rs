@@ -13,6 +13,8 @@ use std::time::{Duration, Instant};
 use axum::Router;
 use axum::http::StatusCode;
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
+use celo_threshold_bls::schemes::bls12_377::G2Scheme;
+use celo_threshold_bls::sig::BlindScheme;
 use odis_combiner::config::SignerEntry;
 use odis_common::errors::{
     EXCEEDED_QUOTA, INCONSISTENT_SIGNER_QUOTA_MEASUREMENTS, INVALID_INPUT,
@@ -22,8 +24,6 @@ use odis_common::errors::{
 use odis_common::logging::LogCapture;
 use rand_chacha::ChaChaRng;
 use rand_core::SeedableRng;
-use threshold_bls::schemes::bls12_377::G2Scheme;
-use threshold_bls::sig::BlindScheme;
 use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
 use tokio::sync::oneshot;

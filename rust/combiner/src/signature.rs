@@ -2,7 +2,7 @@
 //! signature collection, and combination with verification of the result.
 
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
-use threshold_bls::{
+use celo_threshold_bls::{
     group::Element,
     poly::Poly,
     schemes::bls12_377::G2Scheme,
@@ -229,8 +229,8 @@ impl<'k> PartialSignatures<'k> {
 mod tests {
     use super::*;
     use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
+    use celo_threshold_bls::group::Element;
     use serde::Deserialize;
-    use threshold_bls::group::Element;
 
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]

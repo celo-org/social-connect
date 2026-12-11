@@ -289,8 +289,8 @@ mod tests {
     use super::*;
     use crate::signature::PublicKey;
     use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
+    use celo_threshold_bls::group::Element;
     use std::{env, sync::Mutex, time::Duration};
-    use threshold_bls::group::Element;
 
     // Env vars are process-global, so tests that modify them must not run in parallel.
     // SAFETY: All env-modifying tests hold ENV_LOCK, ensuring single-threaded access.
