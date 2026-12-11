@@ -4,6 +4,8 @@
 
 ### Major Changes
 
+- `@celo/identity` has an `exports` map. The package root and the paths under `lib/`, such as `@celo/identity/lib/odis/query` and `@celo/identity/lib/odis/query.js`, keep resolving in 6.x; any other path fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`. The root exports the whole public API, types included: what `OdisUtils.Identifier`, `OdisUtils.Query`, `OdisUtils.Quota` and `OdisUtils.BlsBlindingClient` hold, next to `OdisUtils` and the protocol exports it had. Import from the root. The package declares `"sideEffects": false`, so a bundler may drop an import of it whose bindings the app never uses.
+
 - `@celo/identity` queries ODIS with the runtime's global `fetch`, which Node 18 and later, browsers and React Native provide, and no longer depends on `cross-fetch`. When a request fails before an answer arrives, the text after `odisFetchError: ` is the runtime's error, such as `TypeError: fetch failed` in Node. Tests that stub ODIS by mocking the `cross-fetch` module no longer intercept anything: unless they stub the global `fetch`, their requests reach the real ODIS and spend quota.
 
 - `OdisUtils.Query` exports `OdisError` and the enum `OdisErrorCode`. A failed exchange with ODIS throws an `OdisError`: its `code` says what failed, its `status` holds the HTTP status when the code comes from the status or is `RESPONSE`, and its `cause` holds the underlying error, such as the error `fetch` threw or the JSON parser's error. Its `name` is `OdisError`, so `String(error)` starts with `OdisError: `. The codes and their messages:
@@ -36,7 +38,7 @@
   - `getPnpQuotaStatus(account, signer, context, clientVersion?, sessionID?, abortController?)` becomes `getPnpQuotaStatus(account, signer, context, options?)`, with `PnpQuotaOptions`: `clientVersion`, `sessionID`, `signal` and `timeoutMs`.
   - `queryOdis(body, context, endpoint, responseSchema, headers, abortController?)` becomes `queryOdis(body, context, endpoint, isResponse, headers, options?)`, with `OdisQueryOptions`: `signal` and `timeoutMs`.
 
-  `OdisQueryOptions` is exported from `@celo/identity/lib/odis/query`, `PnpQuotaOptions` from `@celo/identity/lib/odis/quota`, and `BlindedSignatureOptions` and `ObfuscatedIdentifierOptions` from `@celo/identity/lib/odis/identifier`.
+  `@celo/identity` exports the four option types. `OdisQueryOptions` is also exported from `@celo/identity/lib/odis/query`, `PnpQuotaOptions` from `@celo/identity/lib/odis/quota`, and `BlindedSignatureOptions` and `ObfuscatedIdentifierOptions` from `@celo/identity/lib/odis/identifier`.
 
   Before:
 
@@ -100,11 +102,11 @@
 
   A `Buffer` is a `Uint8Array`, so code that passes one needs no change. A blinding client of your own that types its seed as `Buffer` no longer compiles: a class that implements `BlsBlindingClient` fails with TS2416, an object typed `BlsBlindingClient` with TS2322. Type the seed as `Uint8Array`. `getBlindedIdentifier` hands the client the seed it got, so the client can get a plain `Uint8Array` without Buffer's methods; where it needs them, convert the seed with `Buffer.from(seed)`.
 
-- 2267c17: `@celo/identity` holds the identifier prefixes and the identifier hash, and does not depend on `@celo/odis-identifiers`, which gets no further releases. Import `IdentifierPrefix`, `getPrefixedIdentifier`, `getIdentifierHash` and `PEPPER_SEPARATOR` from `@celo/identity` as `OdisUtils.Identifier.<name>`, or from the deep path `@celo/identity/lib/odis/identifier`.
+- 2267c17: `@celo/identity` holds the identifier prefixes and the identifier hash, and does not depend on `@celo/odis-identifiers`, which gets no further releases. Import `IdentifierPrefix`, `getPrefixedIdentifier`, `getIdentifierHash` and `PEPPER_SEPARATOR` from `@celo/identity`; they are also `OdisUtils.Identifier.<name>` and exported by the deep path `@celo/identity/lib/odis/identifier`.
 
   `getIdentifierHash` in `@celo/identity` takes `(plaintextIdentifier, identifierPrefix, pepper)` and supplies the hash function itself. The function of the same name in `@celo/odis-identifiers` takes the hash function as its first parameter.
 
-  Code that needs only these four names, such as a browser bundle that used `@celo/odis-identifiers` because it had no dependencies, can import them from `@celo/identity/lib/odis/identifier-hash`. That module imports nothing, and its `getIdentifierHash` keeps the old signature, with the hash function first. The two paths above also load the BLS client, viem and Node's `crypto`.
+  Code that needs only these four names, such as a browser bundle that used `@celo/odis-identifiers` because it had no dependencies, can import them from `@celo/identity/lib/odis/identifier-hash`. That module imports nothing, and its `getIdentifierHash` keeps the old signature, with the hash function first. `@celo/identity` and `@celo/identity/lib/odis/identifier` also load the BLS client, viem and Node's `crypto`.
 
 - `SignMessageResponseSchema` and `PnpQuotaResponseSchema`, which 5.x callers imported from `@celo/phone-number-privacy-common`, are gone, and `@celo/identity` no longer depends on `io-ts` or `fp-ts`. `isSignMessageResponse` and `isPnpQuotaResponse`, exported from `@celo/identity`, replace them: each takes a value and says whether it has the shape of the answer, unknown fields allowed. The fourth parameter of `OdisUtils.Query.queryOdis` takes one of these functions instead of a schema. Anything else there throws `TypeError: queryOdis: isResponse must be a function` before the request is sent.
 
@@ -187,7 +189,7 @@
 
   `@celo/contractkit` is not a peer dependency of `@celo/identity`, and the package does not depend on `@celo/metadata-claims` or `ethereum-cryptography`.
 
-- d28d5fe: Require Node.js 22 or later. Older Node lines are end-of-life, and the package is compiled for ES2022.
+- d28d5fe: Require Node.js 22.12 or later. The package compiles with TypeScript's `node20` module setting, which lets CommonJS code `require` an ES module, and 22.12 is the first Node 22 release that does so by default. Older Node lines are end-of-life, and the package is compiled for ES2022. A TypeScript project that compiles against the package with `skipLibCheck` off gets TS1479 from the `viem` declarations it imports when `module` is `node16` or `node18`, or `nodenext` before TypeScript 5.8. `bundler` compiles them, as do `nodenext` from TypeScript 5.8 and `node20` from 5.9; `skipLibCheck` hides the error on any version.
 - 1e7b82e: Remove Alfajores, which no longer runs. Celo Sepolia replaces it.
 
   - Removed: `OdisContextName.ALFAJORES`, `ODIS_ALFAJORES_CONTEXT_PNP` and `ODIS_ALFAJORES_CONTEXT_DOMAINS`. Use `OdisContextName.CELO_SEPOLIA` and `ODIS_CELO_SEPOLIA_CONTEXT`.
