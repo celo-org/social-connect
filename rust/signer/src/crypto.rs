@@ -1,4 +1,4 @@
-use threshold_bls::{
+use celo_threshold_bls::{
     schemes::bls12_377::G2Scheme as SigScheme,
     sig::{BlindThresholdScheme, Scheme, Share},
 };
@@ -74,9 +74,9 @@ mod tests {
     fn sign_blinded_hello_world() {
         // Mirrors odis-signer-4.0.6:apps/signer/test/signing/bls-signature.test.ts:
         // blind("hello world", seed=[0,1,...,30,0]) then partial sign with dev key.
+        use celo_threshold_bls::sig::BlindScheme;
         use rand_chacha::ChaChaRng;
         use rand_core::SeedableRng;
-        use threshold_bls::sig::BlindScheme;
 
         let message = b"hello world";
         let mut seed = [0u8; 32];

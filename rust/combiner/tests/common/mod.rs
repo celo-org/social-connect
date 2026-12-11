@@ -17,6 +17,8 @@ use alloy_signer_local::PrivateKeySigner;
 use async_trait::async_trait;
 use axum::Router;
 use base64::{Engine, engine::general_purpose::STANDARD as BASE64};
+use celo_threshold_bls::curve::bls12377::{G1, Scalar};
+use celo_threshold_bls::group::{Element, Scalar as _};
 use k256::ecdsa::signature::hazmat::PrehashSigner;
 use k256::ecdsa::{Signature, SigningKey};
 use odis_combiner::config::{Config, SignerEntry};
@@ -33,8 +35,6 @@ use reqwest::header::HeaderMap;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use tempfile::NamedTempFile;
-use threshold_bls::curve::bls12377::{G1, Scalar};
-use threshold_bls::group::{Element, Scalar as _};
 use tokio::net::TcpListener;
 
 /// `PRIVATE_KEY1` of the TS test values

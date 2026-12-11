@@ -13,6 +13,7 @@ async-trait = { workspace = true }
 axum = { workspace = true }
 base64 = { workspace = true }
 bincode = { workspace = true }
+celo-threshold-bls = { workspace = true }
 dotenvy = { workspace = true }
 google-cloud-secretmanager-v1 = "2"
 hex = { workspace = true }
@@ -22,7 +23,6 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 sqlx = { version = "0.9", features = ["runtime-tokio", "sqlite", "postgres", "tls-rustls"] }
 thiserror = { workspace = true }
-threshold-bls = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
 metrics = { workspace = true }
 metrics-exporter-prometheus = { workspace = true }

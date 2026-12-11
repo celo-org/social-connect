@@ -1600,6 +1600,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "celo-threshold-bls"
+version = "0.3.0-beta.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6dcc979386ba8d2b7ac8adf6a94300608e1cce0e01f28827da0c0162c53707d4"
+dependencies = [
+ "ark-bls12-377",
+ "ark-ec",
+ "ark-ff 0.6.0",
+ "ark-serialize 0.6.0",
+ "bincode",
+ "blake2s_simd",
+ "rand 0.8.8",
+ "rand_core 0.6.4",
+ "serde",
+ "thiserror",
+]
+
+[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4162,6 +4180,7 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "bincode",
+ "celo-threshold-bls",
  "dotenvy",
  "flate2",
  "futures",
@@ -4185,7 +4204,6 @@ dependencies = [
  "tempfile",
  "testcontainers",
  "thiserror",
- "threshold-bls",
  "tokio",
  "tower",
  "tower-http 0.7.1",
@@ -4227,6 +4245,7 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "bincode",
+ "celo-threshold-bls",
  "dotenvy",
  "google-cloud-secretmanager-v1",
  "hex",
@@ -4245,7 +4264,6 @@ dependencies = [
  "tempfile",
  "testcontainers",
  "thiserror",
- "threshold-bls",
  "tokio",
  "tower",
  "tower-http 0.7.1",
@@ -6424,23 +6442,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d050e60b33d41c19108b32cea32164033a9013fe3b46cbd4457559bfbf77afaa"
 dependencies = [
  "num_cpus",
-]
-
-[[package]]
-name = "threshold-bls"
-version = "0.2.0"
-source = "git+https://github.com/celo-org/celo-threshold-bls-rs?rev=20964e5d745d3e4c8ac103c7ac76b25ef8601b8b#20964e5d745d3e4c8ac103c7ac76b25ef8601b8b"
-dependencies = [
- "ark-bls12-377",
- "ark-ec",
- "ark-ff 0.6.0",
- "ark-serialize 0.6.0",
- "bincode",
- "blake2s_simd",
- "rand 0.8.8",
- "rand_core 0.6.4",
- "serde",
- "thiserror",
 ]
 
 [[package]]
