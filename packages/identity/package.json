@@ -55,7 +55,8 @@
     "clean": "yarn run --top-level tsc --build . --clean",
     "test": "yarn jest --runInBand",
     "typecheck": "yarn run --top-level tsc -p tsconfig.test.json",
-    "lint": "yarn run --top-level eslint . && yarn typecheck"
+    "lint": "yarn run --top-level eslint . && yarn typecheck",
+    "check:package": "bash scripts/check-package.sh"
   },
   "dependencies": {
     "@noble/curves": "^1.9.1",
@@ -64,8 +65,10 @@
     "viem": "^2.37.3"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@types/debug": "^4.1.10",
-    "jest": "^30.5.2"
+    "jest": "^30.5.2",
+    "publint": "^0.3.25"
   },
   "engines": {
     "node": ">=22.12"
