@@ -1,14 +1,16 @@
 import { sleep } from '@celo/base'
 import {
   CombinerEndpoint,
+  ErrorMessages,
+  getServiceContext,
+  OdisContextName,
   OdisUtils,
+  PnpClientQuotaStatus,
   PnpQuotaRequest,
   isPnpQuotaResponse,
   SignMessageRequest,
   isSignMessageResponse,
 } from '@celo/identity'
-import { ErrorMessages, getServiceContext, OdisContextName } from '@celo/identity/lib/odis/query'
-import { PnpClientQuotaStatus } from '@celo/identity/lib/odis/quota'
 import { normalizeAddressWith0x } from '@celo/utils/lib/address'
 import threshold_bls from 'blind-threshold-bls'
 import { randomBytes } from 'crypto'
