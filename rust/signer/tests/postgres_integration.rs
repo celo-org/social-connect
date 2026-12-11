@@ -4,6 +4,7 @@
 //! These require Docker. When Docker is unavailable (e.g. local dev without a
 //! daemon) each test logs a skip notice and returns green instead of failing.
 
+use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -13,6 +14,7 @@ use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
+use tokio::net::{TcpListener, TcpStream};
 use tower::ServiceExt;
 
 use testcontainers::core::{IntoContainerPort, WaitFor};
@@ -20,6 +22,7 @@ use testcontainers::runners::AsyncRunner;
 use testcontainers::{ContainerAsync, GenericImage, ImageExt};
 
 use odis_common::config::LogFormat;
+use odis_common::logging::LogCapture;
 use odis_signer::account_service::MockAccountService;
 use odis_signer::config::{Config, DatabaseConfig, KeystoreType};
 use odis_signer::errors::OdisError;
@@ -801,6 +804,87 @@ async fn pruning_is_not_limited_by_the_statement_timeout() {
     lock.rollback().await.unwrap();
 
     assert_eq!(pruning.await.unwrap(), Ok(0));
+}
+
+/// Forwards every connection made to `listener` to `target`.
+async fn forward_connections(listener: TcpListener, target: SocketAddr) {
+    loop {
+        let (mut inbound, _) = listener.accept().await.unwrap();
+        tokio::spawn(async move {
+            let mut outbound = TcpStream::connect(target).await.unwrap();
+            let _ = tokio::io::copy_bidirectional(&mut inbound, &mut outbound).await;
+        });
+    }
+}
+
+/// After a node is lost, the signer can start before its database accepts connections. The start
+/// waits for the database instead of failing once `DB_TIMEOUT` has passed.
+#[tokio::test]
+async fn startup_waits_for_a_database_that_does_not_accept_connections_yet() {
+    let Some((node, _url)) = start_postgres().await else {
+        return;
+    };
+    let database = SocketAddr::from(([127, 0, 0, 1], node.get_host_port_ipv4(5432).await.unwrap()));
+    // A port nothing listens on yet, so connections to it are refused.
+    let late_port = TcpListener::bind("127.0.0.1:0")
+        .await
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let url = format!("postgres://postgres:postgres@127.0.0.1:{late_port}/postgres");
+
+    let starting =
+        tokio::spawn(async move { PostgresPnpRequestService::new(&url, DB_TIMEOUT).await });
+    tokio::time::sleep(DB_TIMEOUT * 2).await;
+    assert!(
+        !starting.is_finished(),
+        "the start gave up while the database refused connections"
+    );
+
+    let listener = TcpListener::bind(("127.0.0.1", late_port)).await.unwrap();
+    tokio::spawn(forward_connections(listener, database));
+    let svc = match starting.await.unwrap() {
+        Ok(svc) => svc,
+        Err(e) => panic!("the start failed once the database accepted connections: {e:?}"),
+    };
+    let addr: Address = TEST_ADDRESS.parse().unwrap();
+    assert_eq!(svc.get_used_quota(addr).await, Ok(0));
+}
+
+/// A database that answers and refuses the signer's password will not change its mind, so the
+/// start fails at once instead of waiting.
+#[tokio::test]
+async fn startup_fails_at_once_when_the_database_refuses_the_password() {
+    let Some((_node, url)) = start_postgres().await else {
+        return;
+    };
+    let url = url.replace("postgres:postgres@", "postgres:wrong@");
+    let capture = LogCapture::default();
+    let guard = capture.install(tracing::Level::WARN);
+
+    let started = Instant::now();
+    let result = PostgresPnpRequestService::new(&url, DB_TIMEOUT).await;
+    let elapsed = started.elapsed();
+    drop(guard);
+
+    assert_eq!(result.err(), Some(OdisError::DatabaseError));
+    assert!(elapsed < Duration::from_secs(5), "took {elapsed:?}");
+    let lines = capture.lines();
+    let [line] = lines.as_slice() else {
+        panic!("expected one log line, got {lines:?}");
+    };
+    assert_eq!(line["level"], "ERROR");
+    // The message ends with the line in Postgres's source that raised the error, which changes
+    // between Postgres releases.
+    let message = line["message"].as_str().unwrap();
+    assert!(
+        message.starts_with(
+            "failed to connect to Postgres: error returned from database: \
+             password authentication failed for user \"postgres\" at line "
+        ),
+        "{message}"
+    );
 }
 
 #[tokio::test]
