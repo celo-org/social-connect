@@ -29,8 +29,8 @@ export interface EncryptionKeySigner {
 // Support signing with the DEK or with the
 export type AuthSigner = WalletKeySigner | EncryptionKeySigner
 
-// Callers import these from this module, `@celo/identity/lib/odis/query`, which is also
-// `OdisUtils.Query`.
+// This module is `OdisUtils.Query`, which is why it re-exports these. The package root
+// exports them too.
 export { AuthenticationMethod, signWithRawKey }
 export type { OdisRequest }
 export { ErrorMessages, OdisError, OdisErrorCode }

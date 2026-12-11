@@ -5,6 +5,38 @@
   "type": "commonjs",
   "main": "./lib/index.js",
   "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./lib": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./lib/odis": {
+      "types": "./lib/odis/index.d.ts",
+      "default": "./lib/odis/index.js"
+    },
+    "./lib/odis/protocol": {
+      "types": "./lib/odis/protocol/index.d.ts",
+      "default": "./lib/odis/protocol/index.js"
+    },
+    "./lib/*.js": {
+      "types": "./lib/*.d.ts",
+      "default": "./lib/*.js"
+    },
+    "./lib/*": {
+      "types": "./lib/*.d.ts",
+      "default": "./lib/*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
   "author": "Celo",
   "license": "Apache-2.0",
   "homepage": "https://celo-sdk-docs.readthedocs.io/en/latest/identity",
@@ -23,20 +55,19 @@
     "clean": "yarn run --top-level tsc --build . --clean",
     "test": "yarn jest --runInBand",
     "typecheck": "yarn run --top-level tsc -p tsconfig.test.json",
-    "lint": "yarn run --top-level eslint . && yarn typecheck",
-    "prepublish": "yarn build"
+    "lint": "yarn run --top-level eslint . && yarn typecheck"
   },
   "dependencies": {
     "@noble/curves": "^1.9.1",
-    "@types/debug": "^4.1.10",
     "blind-threshold-bls": "npm:@celo/blind-threshold-bls@1.0.0-beta",
     "debug": "^4.1.1",
     "viem": "^2.37.3"
   },
   "devDependencies": {
+    "@types/debug": "^4.1.10",
     "jest": "^30.5.2"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   }
 }
