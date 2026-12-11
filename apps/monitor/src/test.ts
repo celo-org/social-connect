@@ -1,8 +1,11 @@
 import { sleep } from '@celo/base'
-import { CombinerEndpoint } from '@celo/identity'
-import { IdentifierHashDetails } from '@celo/identity/lib/odis/identifier'
-import { ErrorMessages, OdisContextName } from '@celo/identity/lib/odis/query'
-import { PnpClientQuotaStatus } from '@celo/identity/lib/odis/quota'
+import {
+  CombinerEndpoint,
+  ErrorMessages,
+  IdentifierHashDetails,
+  OdisContextName,
+  PnpClientQuotaStatus,
+} from '@celo/identity'
 import { performance } from 'perf_hooks'
 import { Hex } from 'viem'
 import { rootLogger } from './logger'

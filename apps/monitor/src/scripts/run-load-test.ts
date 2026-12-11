@@ -1,5 +1,4 @@
-import { CombinerEndpoint } from '@celo/identity'
-import { OdisContextName } from '@celo/identity/lib/odis/query'
+import { CombinerEndpoint, OdisContextName } from '@celo/identity'
 import { Hex } from 'viem'
 import { celo, celoSepolia } from 'viem/chains'
 import yargs from 'yargs'
