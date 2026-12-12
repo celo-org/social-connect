@@ -1,21 +1,19 @@
-import { hexToBuffer } from '@celo/base'
+import { secp256k1 } from '@noble/curves/secp256k1'
 import crypto from 'crypto'
 
 export function getMessageDigest(message: string) {
-  // NOTE: Elliptic will truncate the raw msg to 64 bytes before signing,
-  // so make sure to always pass the hex encoded msgDigest instead.
   return crypto.createHash('sha256').update(JSON.stringify(message)).digest('hex')
 }
 
-// Used primarily for signing requests with a DEK, counterpart of the signers' DEK signature check
-// For general signing, use SignatureUtils in @celo/utils
+// Signs a request with a DEK, as the signers' DEK signature check expects it.
 export function signWithRawKey(msg: string, rawKey: string) {
-  // NOTE: elliptic is disabled elsewhere in this library to prevent
-  // accidental signing of truncated messages.
-  const EC = require('elliptic').ec
-  const ec = new EC('secp256k1')
-
-  // Sign
-  const key = ec.keyFromPrivate(hexToBuffer(rawKey))
-  return JSON.stringify(key.sign(getMessageDigest(msg)).toDER())
+  // Reads the key as 5.x did, so every key 5.x read as a nonzero scalar still signs: the hex
+  // decoding stops at the first pair that is not hex, and a number of n or more reduces modulo n.
+  const bytes = Buffer.from(rawKey.startsWith('0x') ? rawKey.slice(2) : rawKey, 'hex')
+  const scalar = bytes.length === 0 ? 0n : BigInt('0x' + bytes.toString('hex')) % secp256k1.CURVE.n
+  if (scalar === 0n) throw new Error('Invalid DEK private key')
+  // lowS: false keeps an s in the upper half of the curve order, so each signature is the one
+  // 5.x made, byte for byte.
+  const signature = secp256k1.sign(getMessageDigest(msg), scalar, { lowS: false })
+  return JSON.stringify(Array.from(signature.toDERRawBytes()))
 }

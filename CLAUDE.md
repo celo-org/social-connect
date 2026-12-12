@@ -60,7 +60,6 @@ DEPLOYED_COMBINER_SERVICE_VERSION=<version> yarn --cwd=e2e test:combiner:celo-se
 - Prettier: no semicolons, single quotes, 100 char width
 - CI checks formatting (`yarn prettify:diff`) and lint. There are no git hooks
 - `@celo/identity`'s `lint` also type-checks its tests through `tsconfig.test.json`, which the build excludes
-- **Important**: Never import `elliptic` directly - use async/dynamic imports only (enforced by ESLint)
 
 ## Release Process
 
@@ -87,7 +86,6 @@ Subjects follow [Scoped Commits](https://scopedcommits.com): `<scope>: <descript
 
 - `viem` - Modern Ethereum client for blockchain interaction
 - `blind-threshold-bls` - BLS threshold signatures (aliased from `@celo/blind-threshold-bls`)
-- `io-ts` / `fp-ts` - Runtime type validation and functional programming
 
 ## TS signer and combiner
 

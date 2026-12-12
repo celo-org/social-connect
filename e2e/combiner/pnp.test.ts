@@ -3,17 +3,18 @@ import {
   CombinerEndpoint,
   OdisUtils,
   PnpQuotaRequest,
-  PnpQuotaResponseSchema,
+  isPnpQuotaResponse,
   SignMessageRequest,
-  SignMessageResponseSchema,
+  isSignMessageResponse,
 } from '@celo/identity'
-import { ErrorMessages, getServiceContext } from '@celo/identity/lib/odis/query'
+import { ErrorMessages, getServiceContext, OdisContextName } from '@celo/identity/lib/odis/query'
 import { PnpClientQuotaStatus } from '@celo/identity/lib/odis/quota'
 import { normalizeAddressWith0x } from '@celo/utils/lib/address'
 import threshold_bls from 'blind-threshold-bls'
 import { randomBytes } from 'crypto'
 import fetch from 'node-fetch'
 import { Address, Hex } from 'viem'
+import { waitForTransactionReceipt } from 'viem/actions'
 import {
   getAccountsContract,
   getCUSDContract,
@@ -55,10 +56,15 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
     const accountsContract = getAccountsContract(client)
     const dekPublicKey = normalizeAddressWith0x(deks[0].publicKey) as Hex
     if ((await accountsContract.read.getDataEncryptionKey([ACCOUNT_ADDRESS])) !== dekPublicKey) {
-      await accountsContract.write.setAccountDataEncryptionKey([dekPublicKey], {
+      const hash = await accountsContract.write.setAccountDataEncryptionKey([dekPublicKey], {
         account: client.account,
         chain: client.chain,
       })
+      // ODIS reads the DEK from the chain, so DEK-authenticated requests fail until it is mined.
+      const receipt = await waitForTransactionReceipt(client, { hash })
+      if (receipt.status !== 'success') {
+        throw new Error('Registering the DEK failed: ' + hash)
+      }
     }
   })
 
@@ -143,7 +149,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
           req,
           SERVICE_CONTEXT,
           CombinerEndpoint.PNP_QUOTA,
-          PnpQuotaResponseSchema,
+          isPnpQuotaResponse,
           {
             Authorization: await walletAuthSigner.sign191({
               message: JSON.stringify(req),
@@ -454,7 +460,7 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
           req,
           SERVICE_CONTEXT,
           CombinerEndpoint.PNP_SIGN,
-          SignMessageResponseSchema,
+          isSignMessageResponse,
           {
             Authorization: await walletAuthSigner.sign191({
               message: JSON.stringify(req),
@@ -487,6 +493,45 @@ describe(`Running against service deployed at ${combinerUrl} w/ blockchain provi
           SERVICE_CONTEXT,
         ),
       ).rejects.toThrow(ErrorMessages.ODIS_QUOTA_ERROR)
+    })
+
+    describe('identifier continuity with 5.x', () => {
+      // @celo/identity 5.x answered this pepper and hash for the phone number on Celo Sepolia.
+      // Mainnet's ODIS key differs, so its pepper does too.
+      const itOnCeloSepolia = getTestContextName() === OdisContextName.CELO_SEPOLIA ? it : it.skip
+      const phoneNumber = '+14155550000'
+      const pinnedPepper = 'Pi4Z1NQnfsdvJ'
+      const pinnedHash = '0xf82c6272fd57d3e5d4e291be16b3ebac5c616084a5e6f3730c73f62efd39c6ae'
+
+      // These tests sign with the DEK because its key seeds the blinding, so every run after the
+      // first replays both queries and charges no quota. The first run charges two.
+      itOnCeloSepolia('answers the pepper and hash pinned for +14155550000', async () => {
+        await expect(
+          OdisUtils.Identifier.getObfuscatedIdentifier(
+            phoneNumber,
+            IdentifierPrefix.PHONE_NUMBER,
+            ACCOUNT_ADDRESS,
+            dekAuthSigner(0),
+            SERVICE_CONTEXT,
+          ),
+        ).resolves.toMatchObject({
+          plaintextIdentifier: phoneNumber,
+          pepper: pinnedPepper,
+          obfuscatedIdentifier: pinnedHash,
+        })
+      })
+
+      itOnCeloSepolia('answers another pepper and hash for the empty prefix', async () => {
+        const res = await OdisUtils.Identifier.getObfuscatedIdentifier(
+          phoneNumber,
+          IdentifierPrefix.NULL,
+          ACCOUNT_ADDRESS,
+          dekAuthSigner(0),
+          SERVICE_CONTEXT,
+        )
+        expect(res.pepper).not.toBe(pinnedPepper)
+        expect(res.obfuscatedIdentifier).not.toBe(pinnedHash)
+      })
     })
   })
 })
