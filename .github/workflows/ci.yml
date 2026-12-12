@@ -85,7 +85,8 @@ jobs:
         id: build
         run: yarn build
       # The checks below each run once the build succeeded, even after another check failed,
-      # so a run reports every failure at once. Only the identity tests run on every Node version.
+      # so a run reports every failure at once. Only the identity tests and the package check run
+      # on every Node version.
       - name: Check that the monitor's load test starts
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.all-checks }}
         # ts-node type-checks every module the load test imports; --help stops before any request.
@@ -102,6 +103,9 @@ jobs:
       - name: Run Identity Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: yarn --cwd=packages/identity test
+      - name: Check the identity package
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: yarn workspace @celo/identity run check:package
       - name: Test the repository scripts
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.all-checks }}
         run: node --test scripts/check-licenses.test.js

@@ -1,5 +1,4 @@
-import { AuthenticationMethod } from '@celo/identity'
-import { EncryptionKeySigner } from '@celo/identity/lib/odis/query'
+import { AuthenticationMethod, EncryptionKeySigner } from '@celo/identity'
 import {
   ensureLeading0x,
   normalizeAddressWith0x,

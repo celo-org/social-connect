@@ -77,8 +77,7 @@ The following steps use the  [Viem](https://viem.sh) to quickly set you up to pl
 
     ```ts
     import { odisPaymentsABI, stableTokenABI } from "@celo/abis";
-    import { OdisUtils } from "@celo/identity";
-    import { AuthSigner, OdisContextName } from "@celo/identity/lib/odis/query";
+    import { AuthSigner, OdisContextName, OdisUtils } from "@celo/identity";
     import { parseEther } from "viem";
 
     // authSigner provides information needed to authenticate with ODIS
