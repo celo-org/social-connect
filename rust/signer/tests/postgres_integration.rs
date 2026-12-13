@@ -61,8 +61,9 @@ const POSTGRES_IMAGE_TAG: &str = "16-alpine";
 /// a hard error instead of a skip, so the Postgres suite can never silently
 /// no-op and hide a regression.
 async fn start_postgres() -> Option<(ContainerAsync<GenericImage>, String)> {
-    // testcontainers-modules 0.15 requires testcontainers 0.27. Keep the small
-    // Postgres setup here so both Docker suites can use the released 0.28 client.
+    // The Postgres setup stays here rather than coming from testcontainers-modules,
+    // which pins one minor version of testcontainers and releases after it, so a
+    // testcontainers update would wait for a modules release.
     match GenericImage::new("postgres", POSTGRES_IMAGE_TAG)
         .with_exposed_port(5432.tcp())
         .with_wait_for(WaitFor::message_on_stderr(

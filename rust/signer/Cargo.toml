@@ -39,5 +39,5 @@ rand_chacha = { workspace = true }
 rand_core = { workspace = true }
 sha2 = { workspace = true }
 tempfile = { workspace = true }
-testcontainers = "0.28"
+testcontainers = "0.29"
 tracing-subscriber = { workspace = true, features = ["env-filter", "json"] }
