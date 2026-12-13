@@ -30,7 +30,7 @@ use odis_signer::errors::OdisError;
 use serde::Serialize;
 use serde::de::{Deserialize, Deserializer, MapAccess, Visitor};
 use serde_json::{Value, json};
-use testcontainers::core::IntoContainerPort;
+use testcontainers::core::{ImageSelection, IntoContainerPort};
 use testcontainers::runners::AsyncRunner;
 use testcontainers::{ContainerAsync, GenericImage, ImageExt};
 use tokio::net::TcpStream;
@@ -45,11 +45,10 @@ const CHAIN_ID: u64 = 11142220;
 /// The Accounts contract on Celo Sepolia, where both combiners look up DEKs.
 const ACCOUNTS: Address = address!("0x44957232699ca060B607E77083bDACD350d6b6d1");
 
-/// The TS combiner of the release `odis-combiner-4.0.5`, pinned by digest. testcontainers names
-/// an image `<name>:<tag>`, so the name ends in `@sha256` and the tag holds the digest's hex.
-const TS_COMBINER_IMAGE: &str =
-    "us-west1-docker.pkg.dev/devopsre/social-connect/odis-combiner@sha256";
-const TS_COMBINER_DIGEST: &str = "50528e8ff6e8ae8cc77b5ee7762693da01d5f97735ab63f52eb9175d39eeeda4";
+/// The TS combiner of the release `odis-combiner-4.0.5`, pinned by digest.
+const TS_COMBINER_IMAGE: &str = "us-west1-docker.pkg.dev/devopsre/social-connect/odis-combiner";
+const TS_COMBINER_DIGEST: &str =
+    "sha256:50528e8ff6e8ae8cc77b5ee7762693da01d5f97735ab63f52eb9175d39eeeda4";
 /// The port the TS combiner listens on inside its container.
 const TS_COMBINER_PORT: u16 = 8081;
 /// How long the TS combiner may take to answer `/status`. The image is built for amd64 only, and
@@ -314,7 +313,11 @@ pub async fn ts_combiner(
 
     // The image's entrypoint is `yarn start:docker`, which runs `node dist/index.js`. Running
     // node directly leaves Yarn out of the process tree. The image is built for amd64 only.
-    let started = GenericImage::new(TS_COMBINER_IMAGE, TS_COMBINER_DIGEST)
+    let image = GenericImage::new_with_selection(
+        TS_COMBINER_IMAGE,
+        ImageSelection::Digest(TS_COMBINER_DIGEST.to_owned()),
+    );
+    let started = image
         .with_entrypoint("node")
         .with_exposed_port(TS_COMBINER_PORT.tcp())
         .with_cmd(["dist/index.js"])
