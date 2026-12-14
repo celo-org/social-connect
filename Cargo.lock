@@ -4277,7 +4277,7 @@ dependencies = [
 
 [[package]]
 name = "odis-combiner"
-version = "0.1.0"
+version = "5.0.0-beta.0"
 dependencies = [
  "alloy",
  "alloy-signer",
@@ -4342,7 +4342,7 @@ dependencies = [
 
 [[package]]
 name = "odis-signer"
-version = "0.1.0"
+version = "5.0.0-beta.0"
 dependencies = [
  "alloy",
  "alloy-signer",
