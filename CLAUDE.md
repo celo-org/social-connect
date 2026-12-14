@@ -64,7 +64,7 @@ DEPLOYED_COMBINER_SERVICE_VERSION=<version> yarn --cwd=e2e test:combiner:celo-se
 
 ## Release Process
 
-Changelogs are kept by hand. A PR that changes what users of `@celo/identity`, the monitor or the example scripts see adds its entry under `## Unreleased` in that package's `CHANGELOG.md` (RELEASE.md, "Changelogs").
+Changelogs are kept by hand. A PR that changes what users of `@celo/identity`, the monitor, the example scripts, the Rust signer or the Rust combiner see adds its entry under `## Unreleased` in that package's `CHANGELOG.md` (RELEASE.md, "Changelogs").
 
 `@celo/identity` is the only package published to npm. Pushing the tag `@celo/identity@<version>` publishes it through `.github/workflows/release.yml`; RELEASE.md has the steps, and the `releasing-identity` skill (`.claude/skills/`) the checks between them. npm's trusted publishing settings name that file, so it keeps its name.
 
@@ -181,7 +181,7 @@ Both base images are pinned by digest. CI installs the toolchain that `rust-tool
 
 ### Parity with the TS signer
 
-A combiner uses Rust and TS signers side by side, so a request the combiner forwards must get the same answer from both: status, error string, response fields, and the same charge to quota. A difference that only someone calling a signer directly can see is acceptable. Every difference an operator or client can see goes into `rust/signer/CHANGELOG.md`, which is also the migration guide for a deployment; update it in the same change.
+A combiner uses Rust and TS signers side by side, so a request the combiner forwards must get the same answer from both: status, error string, response fields, and the same charge to quota. A difference that only someone calling a signer directly can see is acceptable. Every difference an operator or client can see goes into `rust/signer/MIGRATING.md`, the migration guide for a deployment; update it in the same change.
 
 ### Design Decisions
 - The signer refuses to start instead of running wrong. With a real key store it needs a persistent database and a full node. It also stops when the full node reports a chain ID other than `CHAIN_ID`, when the key store lacks the latest key, when the Postgres database holds TS tables that were never imported, when `SHOULD_MOCK_ACCOUNT_SERVICE` or `SHOULD_MOCK_REQUEST_SERVICE` is `true`, and when a boolean is not `true` or `false`. Add a new precondition as a startup check, not as a failure on the first request.
@@ -275,11 +275,11 @@ just test-e2e-combiner <url> <version>           # TS end-to-end suite against t
 
 ### Parity with the TS combiner
 
-A client and an operator must see the TS combiner's answers: status, body, error strings, metric names. Every difference they can see goes into `rust/combiner/CHANGELOG.md`, which is also the migration guide for a deployment; update it in the same change.
+A client and an operator must see the TS combiner's answers: status, body, error strings, metric names. Every difference they can see goes into `rust/combiner/MIGRATING.md`, the migration guide for a deployment; update it in the same change.
 
 ### Design Decisions
 - The signed body is the canonical one: the combiner parses the client's JSON and writes it back as `JSON.stringify` does, and the signature check, the length limit and the signer calls all use that text. A body the writer cannot reproduce exactly as JavaScript would (non-integer numbers, duplicate or digit-only keys, lone surrogates, a BOM, deep nesting) is refused with 400 `WARN_01`. Otherwise signers would check the signature over a different string than the combiner did, and some would charge a request that then fails.
-- A signer entry may carry a `shareIndex`. A partial signature whose index differs from it is dropped before it counts, and the log and `combiner_bls_compute_errors_total` name that signer. The field is optional, and one index applies to every key version. A wrong index makes signers charge for requests whose partials the combiner drops, and no startup check can catch it, so the changelog says how to read an index from a signer's own answers.
+- A signer entry may carry a `shareIndex`. A partial signature whose index differs from it is dropped before it counts, and the log and `combiner_bls_compute_errors_total` name that signer. The field is optional, and one index applies to every key version. A wrong index makes signers charge for requests whose partials the combiner drops, and no startup check can catch it, so the migration guide says how to read an index from a signer's own answers.
 - The combiner refuses to start instead of running wrong, as the signer does. Add a new precondition as a startup check, not as a failure on the first request.
 - The checks the TS combiner makes and the Rust signer does not carry the marker `TODO(all-rust-signers):` with a line on why, so they can all be found and removed once every signer makes them. `rg 'TODO\(all-rust-signers'`.
 - Metric names are the TS combiner's, label names snake_case. The recorder is global to the process. Outside tests, only `main.rs` installs it, and the router takes the handle. A test installs the combiner's recorder only in a process with no in-process Rust signer: its own test binary (`tests/recorder.rs`, `tests/metrics.rs`) or once per process through a `OnceLock` (`tests/server.rs`). Tests that run Rust signers in-process use `odis_signer::metrics::install_recorder()` (`tests/common/mod.rs`).

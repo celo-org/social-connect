@@ -6,7 +6,7 @@ Each package keeps its `CHANGELOG.md` by hand. A PR that changes what a package'
 
 A release renames `## Unreleased` to the version, so afterwards the changelog has no Unreleased section. The next PR with an entry adds the heading again, above the newest version.
 
-The Rust signer and combiner keep their own changelogs, `rust/signer/CHANGELOG.md` and `rust/combiner/CHANGELOG.md`.
+The Rust signer and combiner keep their own changelogs in the same form, `rust/signer/CHANGELOG.md` and `rust/combiner/CHANGELOG.md`. Beside each, `MIGRATING.md` lists every difference from the TS service that an operator or client can see. A change that adds, alters or removes such a difference updates it in the same PR, besides its changelog entry.
 
 ## Releasing @celo/identity
 
