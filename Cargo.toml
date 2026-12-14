@@ -24,7 +24,7 @@ dotenvy = "0.15"
 futures = "0.3"
 hex = "0.4"
 http-body-util = "0.1"
-k256 = "0.13"
+k256 = "0.14"
 metrics = "0.25"
 # The services serve `/metrics` from their own routers, so the default features, the exporter's
 # HTTP listener and push gateway, go unused. The listener also switches on HTTP/2 in axum's server.
