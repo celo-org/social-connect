@@ -9,6 +9,7 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use k256::ecdsa::{SigningKey, signature::hazmat::PrehashSigner};
+use k256::elliptic_curve::Generate;
 use sha2::{Digest, Sha256};
 use tempfile::NamedTempFile;
 use tower::ServiceExt;
@@ -1081,7 +1082,7 @@ async fn build_dek_auth_router(dek_public_key: &str) -> Router {
 
 #[tokio::test]
 async fn sign_succeeds_with_valid_dek_signature() {
-    let dek_key = SigningKey::random(&mut k256::elliptic_curve::rand_core::OsRng);
+    let dek_key = SigningKey::generate();
     let dek_pub = dek_public_key_hex(&dek_key);
 
     let app = build_dek_auth_router(&dek_pub).await;
@@ -1107,8 +1108,8 @@ async fn sign_succeeds_with_valid_dek_signature() {
 
 #[tokio::test]
 async fn sign_returns_401_with_wrong_dek() {
-    let dek_key = SigningKey::random(&mut k256::elliptic_curve::rand_core::OsRng);
-    let wrong_key = SigningKey::random(&mut k256::elliptic_curve::rand_core::OsRng);
+    let dek_key = SigningKey::generate();
+    let wrong_key = SigningKey::generate();
     let dek_pub = dek_public_key_hex(&dek_key);
 
     let app = build_dek_auth_router(&dek_pub).await;
@@ -1132,7 +1133,7 @@ async fn sign_returns_401_with_wrong_dek() {
 
 #[tokio::test]
 async fn quota_succeeds_with_valid_dek_signature() {
-    let dek_key = SigningKey::random(&mut k256::elliptic_curve::rand_core::OsRng);
+    let dek_key = SigningKey::generate();
     let dek_pub = dek_public_key_hex(&dek_key);
 
     let app = build_dek_auth_router(&dek_pub).await;
@@ -1156,8 +1157,8 @@ async fn quota_succeeds_with_valid_dek_signature() {
 
 #[tokio::test]
 async fn quota_returns_401_with_wrong_dek() {
-    let dek_key = SigningKey::random(&mut k256::elliptic_curve::rand_core::OsRng);
-    let wrong_key = SigningKey::random(&mut k256::elliptic_curve::rand_core::OsRng);
+    let dek_key = SigningKey::generate();
+    let wrong_key = SigningKey::generate();
     let dek_pub = dek_public_key_hex(&dek_key);
 
     let app = build_dek_auth_router(&dek_pub).await;
