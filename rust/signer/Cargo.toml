@@ -2,7 +2,7 @@
 name = "odis-signer"
 edition.workspace = true
 authors.workspace = true
-version.workspace = true
+version = "5.0.0-beta.0"
 license.workspace = true
 rust-version.workspace = true
 exclude.workspace = true

@@ -1,7 +1,7 @@
 //! The requests both combiners get, and what they must answer.
 //!
 //! A comparison that expects `SameAnswer` must get equal answers from both. A comparison that
-//! names two answers pins a difference listed in rust/combiner/CHANGELOG.md, so neither side can
+//! names two answers pins a difference listed in rust/combiner/MIGRATING.md, so neither side can
 //! drift from it unnoticed.
 //! The lines the TS combiner's Express logs are not compared: they come from a released image,
 //! which cannot change.
@@ -1112,7 +1112,7 @@ pub fn all() -> Vec<Comparison> {
             },
         ));
     }
-    // Routing and transport ("Routes and transport" in the changelog).
+    // Routing and transport ("Routes and transport" in the migration guide).
     for path in ["/sign", "/quotaStatus"] {
         // Express answers OPTIONS itself for a path it routes, with the methods as the body.
         comparisons.push(Comparison::known_difference(
@@ -1297,7 +1297,7 @@ pub fn all() -> Vec<Comparison> {
                 )
             },
         ),
-        // Request fields ("Request fields" in the changelog).
+        // Request fields ("Request fields" in the migration guide).
         Comparison::known_difference(
             "/quotaStatus with an unsupported key version",
             failure(500, UNKNOWN_ERROR),
@@ -1411,7 +1411,7 @@ pub fn all() -> Vec<Comparison> {
             nested("extra", 127),
             nested("extra", 127),
         ),
-        // Signatures the TS services read loosely ("Authentication" in the changelog). The TS
+        // Signatures the TS services read loosely ("Authentication" in the migration guide). The TS
         // combiner accepts each and forwards it. The next three comparisons depend on the signers
         // being Rust: they refuse it with 401, where TS signers sign, and the TS combiner answers
         // with their status. Its error is ERR_07, not the WARN_02 of a signature it refuses itself.

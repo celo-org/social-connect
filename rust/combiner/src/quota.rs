@@ -259,7 +259,7 @@ mod tests {
     }
 
     // TS counts this as WARN_18, the label for a query-count disagreement; a total-quota
-    // disagreement is WARN_06 (CHANGELOG.md).
+    // disagreement is WARN_06 (MIGRATING.md).
     #[test]
     fn total_quota_spread_warning_is_counted_as_warn_06() {
         let responses = [signer(0, 10), signer(0, 11), signer(0, 12)];
