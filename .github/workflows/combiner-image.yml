@@ -3,8 +3,10 @@ name: Combiner image
 
 # Builds only when an input of dockerfiles/Dockerfile-combiner-rs changes.
 #
-# A release is a git tag named odis-rs-combiner-<version>. The prefix must not
-# start with odis-combiner-, which the TS combiner's release tags use.
+# A release is a git tag named odis-combiner-<version>, which must name the version
+# in rust/combiner/Cargo.toml. The TS combiner's tags on release/odis-ts-4.x have
+# the same prefix and versions below 5. A tag runs the workflows of the commit it
+# names, so each tag builds only the image of its own branch.
 on:
   push:
     paths:
@@ -16,7 +18,7 @@ on:
     branches:
       - main
     tags:
-      - 'odis-rs-combiner-*'
+      - 'odis-combiner-*'
   pull_request:
     paths:
       - 'dockerfiles/Dockerfile-combiner-rs'
@@ -71,11 +73,31 @@ jobs:
       # TODO: turn the image scan on. It is off in every image workflow in this repo.
       trivy-enabled: false
 
+  version:
+    name: Combiner version matches the tag
+    if: |
+      startsWith(github.ref, 'refs/tags/odis-combiner-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      # Read from the [package] table without cargo, which would first install the
+      # toolchain that rust-toolchain.toml names.
+      - name: Check that the tag names the version in rust/combiner/Cargo.toml
+        run: |
+          version=$(awk -F'"' '/^\[/ { in_package = ($0 == "[package]") } in_package && /^version = / { print $2; exit }' rust/combiner/Cargo.toml)
+          if [ "$GITHUB_REF_NAME" != "odis-combiner-$version" ]; then
+            echo "The tag $GITHUB_REF_NAME does not name the version in rust/combiner/Cargo.toml, $version" >&2
+            exit 1
+          fi
+
   tag:
     uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.2
     name: Combiner image (tag)
+    needs: version
     if: |
-      startsWith(github.ref, 'refs/tags/odis-rs-combiner-')
+      startsWith(github.ref, 'refs/tags/odis-combiner-')
     permissions:
       actions: read
       contents: write

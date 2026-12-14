@@ -68,7 +68,7 @@ Changelogs are kept by hand. A PR that changes what users of `@celo/identity`, t
 
 `@celo/identity` is the only package published to npm. Pushing the tag `@celo/identity@<version>` publishes it through `.github/workflows/release.yml`; RELEASE.md has the steps, and the `releasing-identity` skill (`.claude/skills/`) the checks between them. npm's trusted publishing settings name that file, so it keeps its name.
 
-The Rust signer and combiner each take their version from their own `Cargo.toml` and are released apart: the tag `odis-rs-signer-<version>` or `odis-rs-combiner-<version>` builds the release image (RELEASE.md). `odis-common` is not released and keeps the workspace version.
+The Rust signer and combiner each take their version from their own `Cargo.toml` and are released apart: the tag `odis-signer-<version>` or `odis-combiner-<version>` builds the release image (RELEASE.md). The TS services' tags share these prefixes; their versions stay below 5, where the Rust versions start. `odis-common` is not released and keeps the workspace version.
 
 The TS signer and combiner are released from `release/odis-ts-4.x`; see RELEASE.md.
 
