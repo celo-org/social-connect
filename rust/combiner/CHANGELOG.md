@@ -78,9 +78,10 @@ These are not read, whatever their value, and nothing stops the start.
 
 ### Signer entries
 
-`PNP_ODIS_SERVICES_SIGNERS` is a JSON list of objects with a string `url`. Other fields are
-ignored. An entry may also carry a `shareIndex`, which the TS combiner does not read; see "Share
-indices".
+`PNP_ODIS_SERVICES_SIGNERS` is a JSON list of objects with a string `url`. Other fields, including
+the TS combiner's `fallbackUrl`, are ignored, but a field that differs from `shareIndex` only by
+case or `_`/`-` separators is refused at startup. An entry may also carry a `shareIndex`, which the
+TS combiner does not read; see "Share indices".
 
 ### Refused at startup
 
@@ -101,6 +102,7 @@ Each refusal names the variable and says what to change.
   The TS combiner starts, and every call to that signer fails unless its entry has a `fallbackUrl`.
   The combiner calls the URL as written, trailing slash included.
 - Two signer entries with the same `shareIndex`.
+- A signer field that differs from `shareIndex` only by case or `_`/`-` separators; use `shareIndex`.
 - A signer list or key version list that is not valid JSON of the expected shape.
 - `PNP_ODIS_SERVICES_TIMEOUT_MILLISECONDS` or `PNP_FULL_NODE_TIMEOUT_MS` of 0.
 - A key version whose `threshold` is 0 or above the number of signers. This is checked before the
