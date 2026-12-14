@@ -34,7 +34,7 @@ tracing = { workspace = true }
 alloy-signer = { workspace = true }
 alloy-signer-local = { workspace = true }
 http-body-util = { workspace = true }
-k256 = { workspace = true, features = ["ecdsa"] }
+k256 = { workspace = true, features = ["ecdsa", "getrandom"] }
 rand_chacha = { workspace = true }
 rand_core = { workspace = true }
 sha2 = { workspace = true }

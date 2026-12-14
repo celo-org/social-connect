@@ -146,7 +146,7 @@ pub fn verify_dek_signature(body: &[u8], authorization: &str, dek: &str) -> bool
 
     // k256 only verifies signatures with a low S. elliptic.js, which clients sign with,
     // does not normalise S and accepts both forms, so bring a high S down first.
-    let signature = signature.normalize_s().unwrap_or(signature);
+    let signature = signature.normalize_s();
 
     // elliptic.js's `key.verify(hexDigest, sig)` treats the hex string as a BigNumber
     // (via `new BN(msg, 16)`) and uses it directly as the hash value for ECDSA — no
@@ -160,6 +160,7 @@ mod tests {
     use alloy::primitives::address;
     use alloy_signer::Signer;
     use alloy_signer_local::PrivateKeySigner;
+    use k256::elliptic_curve::Generate;
 
     /// Produce a DEK signature over `body` using the given signing key, matching the TS
     /// `signWithRawKey` function. Returns the JSON-encoded DER byte array for the
@@ -587,8 +588,7 @@ mod tests {
         let sig_hex = hex::encode(sig.as_bytes());
 
         // Provide a valid-looking DEK that doesn't match the signature
-        let random_key =
-            k256::ecdsa::SigningKey::random(&mut k256::elliptic_curve::rand_core::OsRng);
+        let random_key = k256::ecdsa::SigningKey::generate();
 
         // The wallet key hex signature won't parse as a JSON DER array for DEK,
         // so DEK fails and falls through to wallet key which succeeds.
@@ -606,8 +606,7 @@ mod tests {
         let signing_key = dek_signing_key();
         let authorization = sign_dek(DEK_BODY, &signing_key);
 
-        let wrong_key =
-            k256::ecdsa::SigningKey::random(&mut k256::elliptic_curve::rand_core::OsRng);
+        let wrong_key = k256::ecdsa::SigningKey::generate();
 
         // DEK fails (wrong key), wallet key also fails (not an EIP-191 sig).
         assert!(!authenticate_user(
