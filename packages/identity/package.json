@@ -1,6 +1,6 @@
 {
   "name": "@celo/identity",
-  "version": "6.0.0-beta.3",
+  "version": "6.0.0-beta.4",
   "description": "Utilities for interacting with Celo's identity protocol",
   "type": "commonjs",
   "main": "./lib/index.js",
