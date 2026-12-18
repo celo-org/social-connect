@@ -37,7 +37,8 @@ jobs:
       fail-fast: false
       matrix:
         # The Node versions the published library supports.
-        node: [22, 24, 26]
+        # Node 26.15.1 fixes CVE-2026-143945; exclude vulnerable runner-cached versions.
+        node: [22, 24, '>=26.15.1 <27']
         # Checks whose answer does not depend on the Node version run once, on the version the
         # monitor deploys with.
         include:
