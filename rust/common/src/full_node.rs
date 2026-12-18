@@ -101,7 +101,8 @@ pub struct FullNode {
     /// [`FullNode::verify_chain_id`].
     timeout: Duration,
     /// Forms of `BLOCKCHAIN_PROVIDER` that error text must not carry: some
-    /// providers put the API key in the URL, and transport errors name the URL.
+    /// providers put the API key in the URL. The error for a failed HTTP status
+    /// holds the response body, and an error page can name the URL it was asked for.
     secrets: Vec<String>,
 }
 

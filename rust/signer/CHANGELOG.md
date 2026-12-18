@@ -10,6 +10,8 @@
 
 ### Patch Changes
 
+- The log line for a full node that cannot be reached gives the error as `error sending request`,
+  without the trailing `for url (<BLOCKCHAIN_PROVIDER>)`.
 - Upgrade `serde_json` from 1.0.154 to 1.0.157, fixing RUSTSEC-2026-0649 (RawValue
   validation bypass), RUSTSEC-2026-0650 (stack overflow while parsing nested RawValue)
   and RUSTSEC-2026-0659 (boolean map-key error handling). Rebuild the signer image to
