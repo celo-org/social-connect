@@ -1,6 +1,4 @@
 import debugFactory from 'debug'
-import { isLeft } from 'fp-ts/lib/Either'
-import * as t from 'io-ts'
 import { Address, Hex, isAddress, SignableMessage } from 'viem'
 import { ErrorMessages, OdisError, OdisErrorCode, throwIfAborted } from './errors'
 import { checkOptions, DEFAULT_TIMEOUT_MS, OdisQueryOptions } from './options'
@@ -112,13 +110,13 @@ const RETRIED_CODES: ReadonlySet<OdisErrorCode> = new Set([
  * Returns the checked answer, including one with `success: false`. Otherwise throws an `OdisError`
  * whose `code` says what failed. A request that gets no answer (`FETCH`), runs past `timeoutMs`
  * (`TIMEOUT`), gets a 5xx or another status outside 2xx and 4xx (`SERVER`) or a 2xx answer that
- * does not match the response schema (`RESPONSE`) is tried up to three times. A 4xx answer and
+ * `isResponse` refuses (`RESPONSE`) is tried up to three times. A 4xx answer and
  * the caller's abort end the call at once.
  *
  * @param body OdisRequest to send in the body of the HTTP request.
  * @param context Contains service URL and public to determine which instance to contact.
  * @param endpoint The PNP endpoint to post to, `CombinerEndpoint.PNP_QUOTA` or `CombinerEndpoint.PNP_SIGN`
- * @param responseSchema io-ts schema to ensure type safety of responses
+ * @param isResponse checks the shape of the answer, such as `isSignMessageResponse`
  * @param headers custom request headers corresponding to the type of OdisRequest (keyVersion, Authentication, etc.)
  * @param options Optional `signal` that aborts the call, and `timeoutMs` for each attempt
  */
@@ -126,7 +124,7 @@ export function queryOdis<R extends OdisRequest>(
   body: R,
   context: ServiceContext,
   endpoint: OdisQueryEndpoint,
-  responseSchema: t.Type<OdisResponse<R>, OdisResponse<R>, unknown>,
+  isResponse: (value: unknown) => value is OdisResponse<R>,
   headers: OdisRequestHeader<R>,
   options?: OdisQueryOptions,
 ): Promise<OdisResponse<R>>
@@ -135,12 +133,17 @@ export async function queryOdis<R extends OdisRequest>(
   body: R,
   context: ServiceContext,
   endpoint: OdisQueryEndpoint,
-  responseSchema: t.Type<OdisResponse<R>, OdisResponse<R>, unknown>,
+  isResponse: (value: unknown) => value is OdisResponse<R>,
   headers: OdisRequestHeader<R>,
   options?: OdisQueryOptions,
   ...extra: unknown[]
 ): Promise<OdisResponse<R>> {
   checkOptions('queryOdis', 6, options, extra)
+  // A 5.x caller may pass a schema object here, or `undefined` where it imports a removed schema.
+  // Either would fail only once the answer is in, after the signers had charged the query.
+  if (typeof isResponse !== 'function') {
+    throw new TypeError('queryOdis: isResponse must be a function')
+  }
   const { signal, timeoutMs = DEFAULT_TIMEOUT_MS } = options ?? {}
   debug(`Posting to ${endpoint}`)
 
@@ -159,7 +162,7 @@ export async function queryOdis<R extends OdisRequest>(
 
   for (let attempt = 0; ; attempt++) {
     try {
-      return await queryOdisOnce(url, request, responseSchema, signal, timeoutMs)
+      return await queryOdisOnce(url, request, isResponse, signal, timeoutMs)
     } catch (error) {
       const delay = RETRY_DELAYS_MS[attempt]
       if (!(error instanceof OdisError) || !RETRIED_CODES.has(error.code) || delay === undefined) {
@@ -177,7 +180,7 @@ export async function queryOdis<R extends OdisRequest>(
 async function queryOdisOnce<R extends OdisRequest>(
   url: string,
   request: RequestInit,
-  responseSchema: t.Type<OdisResponse<R>, OdisResponse<R>, unknown>,
+  isResponse: (value: unknown) => value is OdisResponse<R>,
   signal: AbortSignal | undefined,
   timeoutMs: number,
 ): Promise<OdisResponse<R>> {
@@ -214,7 +217,7 @@ async function queryOdisOnce<R extends OdisRequest>(
     return await readAnswer(
       url,
       { ...request, signal: attemptController.signal },
-      responseSchema,
+      isResponse,
       fetchError,
     )
   } finally {
@@ -226,7 +229,7 @@ async function queryOdisOnce<R extends OdisRequest>(
 async function readAnswer<R extends OdisRequest>(
   url: string,
   request: RequestInit,
-  responseSchema: t.Type<OdisResponse<R>, OdisResponse<R>, unknown>,
+  isResponse: (value: unknown) => value is OdisResponse<R>,
   fetchError: (error: unknown) => OdisError,
 ): Promise<OdisResponse<R>> {
   let res: Response
@@ -264,13 +267,12 @@ async function readAnswer<R extends OdisRequest>(
       cause: error,
     })
   }
-  const decoding = responseSchema.decode(answer)
-  if (isLeft(decoding)) {
+  if (!isResponse(answer)) {
     throw new OdisError(OdisErrorCode.RESPONSE, ErrorMessages.ODIS_RESPONSE_ERROR, {
       status: res.status,
     })
   }
-  return decoding.right
+  return answer
 }
 
 function statusError(status: number): OdisError {

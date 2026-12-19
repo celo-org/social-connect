@@ -1,5 +1,3 @@
-import { isE164Number } from '@celo/base/lib/phoneNumbers'
-import { soliditySha3 } from '@celo/utils/lib/solidity'
 import { createHash } from 'crypto'
 import debugFactory from 'debug'
 import { Address, Hex } from 'viem'
@@ -16,7 +14,7 @@ import {
   CombinerEndpoint,
   KEY_VERSION_HEADER,
   SignMessageRequest,
-  SignMessageResponseSchema,
+  isSignMessageResponse,
 } from './protocol'
 import {
   AuthSigner,
@@ -26,11 +24,16 @@ import {
   getOdisPnpRequestAuth,
   queryOdis,
 } from './query'
+import { sha3 } from './sha3'
 
 export type { BlindedSignatureOptions, ObfuscatedIdentifierOptions }
 
 const debug = debugFactory('kit:odis:identifier')
-const sha3 = (v: string) => soliditySha3({ type: 'string', value: v })
+
+// The E.164 rule that @celo/identity 5.x checked phone numbers against: a plus sign, then 2 to 15
+// digits, the first not zero.
+const E164_REGEX = /^\+[1-9][0-9]{1,14}$/
+const isE164Number = (phoneNumber: string) => E164_REGEX.test(phoneNumber)
 
 const PEPPER_CHAR_LENGTH = 13
 
@@ -241,7 +244,7 @@ export async function getBlindedIdentifierSignature(
     body,
     context,
     CombinerEndpoint.PNP_SIGN,
-    SignMessageResponseSchema,
+    isSignMessageResponse,
     {
       [KEY_VERSION_HEADER]: keyVersion?.toString(),
       Authorization: await getOdisPnpRequestAuth(body, signer),
@@ -301,8 +304,9 @@ export const getIdentifierHash = (
   identifierPrefix: IdentifierPrefix,
   pepper: string,
 ): Hex => {
-  // soliditySha3 answers null only for an empty string, and no value hashed here is empty, so this
-  // is the 0x-prefixed hash.
+  // sha3 answers null only for a string that is empty once the zero bytes at its ends are trimmed,
+  // and every value hashed here contains '://' or the pepper separator, so this is the 0x-prefixed
+  // hash.
   return baseGetIdentifierHash(sha3, plaintextIdentifier, identifierPrefix, pepper) as Hex
 }
 

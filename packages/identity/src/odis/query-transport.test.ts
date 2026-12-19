@@ -12,7 +12,7 @@ import {
   CombinerEndpoint,
   KEY_VERSION_HEADER,
   PnpQuotaRequest,
-  PnpQuotaResponseSchema,
+  isPnpQuotaResponse,
   SignMessageRequest,
   signWithRawKey,
 } from './protocol'
@@ -119,7 +119,7 @@ function queryQuota(options?: OdisQueryOptions) {
     quotaBody,
     serviceContext,
     CombinerEndpoint.PNP_QUOTA,
-    PnpQuotaResponseSchema,
+    isPnpQuotaResponse,
     { Authorization: 'authorization' },
     options,
   )
