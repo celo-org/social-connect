@@ -352,37 +352,61 @@ mod tests {
         }
     }
 
+    /// Starts a server on a free local port that answers every request with 404 and a page that
+    /// names the path and query it was asked for, as many web servers and proxies do.
+    async fn spawn_echoing_server() -> String {
+        let app = axum::Router::new().fallback(|uri: axum::http::Uri| async move {
+            let page = format!("{uri} was not found");
+            (axum::http::StatusCode::NOT_FOUND, page)
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        url
+    }
+
     #[tokio::test]
     async fn provider_url_stays_out_of_errors_and_logs() {
-        // A closed port makes the failure a transport error, which names the URL.
-        let port = {
+        // Nothing listens on a closed port, so sending fails. The echoing server's page is part
+        // of the error text, and the page names the URL.
+        let closed_port = {
             let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-            listener.local_addr().unwrap().port()
+            format!("http://{}", listener.local_addr().unwrap())
         };
-        let url = format!("http://127.0.0.1:{port}/v3/SECRET-KEY-123?key=SECRET-QUERY-456");
-        let lookup = FullNodeDekLookup::new(&config_for(&url)).unwrap();
+        let cases = [
+            (closed_port, "error sending request"),
+            (
+                spawn_echoing_server().await,
+                "<BLOCKCHAIN_PROVIDER>?<BLOCKCHAIN_PROVIDER> was not found",
+            ),
+        ];
+        for (server, error_text) in cases {
+            let url = format!("{server}/v3/SECRET-KEY-123?key=SECRET-QUERY-456");
+            let lookup = FullNodeDekLookup::new(&config_for(&url)).unwrap();
 
-        let capture = LogCapture::default();
-        let subscriber = tracing_subscriber::fmt()
-            .with_writer(capture.clone())
-            .with_ansi(false)
-            .finish();
-        let _guard = tracing::subscriber::set_default(subscriber);
+            let capture = LogCapture::default();
+            let subscriber = tracing_subscriber::fmt()
+                .with_writer(capture.clone())
+                .with_ansi(false)
+                .finish();
+            let _guard = tracing::subscriber::set_default(subscriber);
 
-        let dek_error = lookup.dek(Address::ZERO).await.unwrap_err();
-        let chain_error = lookup.verify_chain_id().await.unwrap_err();
+            let dek_error = lookup.dek(Address::ZERO).await.unwrap_err();
+            let chain_error = lookup.verify_chain_id().await.unwrap_err();
 
-        let logs = String::from_utf8(capture.0.lock().unwrap().clone()).unwrap();
-        assert!(logs.contains("failed to fetch DEK"), "{logs}");
-        assert!(
-            logs.contains("failed to fetch the full node's chain ID"),
-            "{logs}"
-        );
-        for text in [dek_error.to_string(), chain_error.to_string(), logs] {
-            assert!(!text.contains("SECRET-KEY-123"), "{text}");
-            assert!(!text.contains("SECRET-QUERY-456"), "{text}");
+            let logs = String::from_utf8(capture.0.lock().unwrap().clone()).unwrap();
+            assert!(logs.contains("failed to fetch DEK"), "{logs}");
+            assert!(
+                logs.contains("failed to fetch the full node's chain ID"),
+                "{logs}"
+            );
+            assert_eq!(logs.matches(error_text).count(), 2, "{logs}");
+            for text in [dek_error.to_string(), chain_error.to_string(), logs] {
+                assert!(!text.contains("SECRET-KEY-123"), "{text}");
+                assert!(!text.contains("SECRET-QUERY-456"), "{text}");
+            }
+            assert!(matches!(dek_error, DekLookupError::FullNode(_)));
         }
-        assert!(matches!(dek_error, DekLookupError::FullNode(_)));
     }
 
     #[tokio::test]
