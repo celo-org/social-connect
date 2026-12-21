@@ -6,7 +6,7 @@ use crate::signature::{KeyVersion, KeyVersionError};
 use crate::signers::SignerEndpoint;
 use odis_common::config::{ConfigError, LogFormat, parse_env, parse_env_string, parse_log_format};
 use serde::{Deserialize, de::DeserializeOwned};
-use std::{env, time::Duration};
+use std::{collections::HashMap, env, time::Duration};
 
 /// One signer the combiner calls.
 #[derive(Debug, Clone, PartialEq)]
@@ -92,14 +92,16 @@ fn parse_signers() -> Result<Vec<SignerEntry>, ConfigError> {
         })
         .collect();
 
-    // Only checked: the call appends the endpoint to the URL as written, as TS does. The check
-    // parses that string, because the parser drops trailing spaces from the URL alone and the
-    // call would then fail on a space inside the host.
+    // Compare the quota requests so one signer cannot count twice toward the threshold.
+    // Append the endpoint before parsing, as the call does. Parsing the base URL alone
+    // would drop trailing spaces and hide an invalid host.
+    let mut urls = HashMap::with_capacity(signers.len());
     for (i, signer) in signers.iter().enumerate() {
-        let is_http =
-            reqwest::Url::parse(&format!("{}{}", signer.url, SignerEndpoint::Sign.path()))
-                .is_ok_and(|url| matches!(url.scheme(), "http" | "https"));
-        if !is_http {
+        let endpoint = SignerEndpoint::QuotaStatus.path();
+        let Some(mut url) = reqwest::Url::parse(&format!("{}{endpoint}", signer.url))
+            .ok()
+            .filter(|url| matches!(url.scheme(), "http" | "https"))
+        else {
             return Err(invalid(
                 NAME,
                 format!(
@@ -107,6 +109,18 @@ fn parse_signers() -> Result<Vec<SignerEntry>, ConfigError> {
                      set the signer's full URL, such as http://signer:8080",
                     i + 1,
                     signer.url
+                ),
+            ));
+        };
+        // HTTP requests omit the fragment.
+        url.set_fragment(None);
+        if let Some(first) = urls.insert(url, i) {
+            return Err(invalid(
+                NAME,
+                format!(
+                    "signers {} and {} have the same URL; list each signer only once",
+                    first + 1,
+                    i + 1
                 ),
             ));
         }
@@ -459,6 +473,17 @@ mod tests {
         );
     }
 
+    #[test]
+    fn distinct_signer_paths_on_one_host_are_allowed() {
+        let config = from_env_with(&[(
+            "PNP_ODIS_SERVICES_SIGNERS",
+            Some(r#"[{"url":"https://a"},{"url":"https://a/"},{"url":"https://a/b"}]"#),
+        )])
+        .unwrap();
+
+        assert_eq!(config.signers.len(), 3);
+    }
+
     /// A case name, the variables it overrides (`None` removes one), and the
     /// exact error text.
     type RefusalCase = (&'static str, Vec<(&'static str, Option<String>)>, String);
@@ -545,6 +570,29 @@ mod tests {
                 "invalid value for PNP_ODIS_SERVICES_SIGNERS: signer 1 has url \
                  \"ftp://signer\", which is not an http:// or https:// URL; set the signer's \
                  full URL, such as http://signer:8080"
+                    .into(),
+            ),
+            (
+                "same signer URL with different host case, default port and distinct share indices",
+                vec![(
+                    "PNP_ODIS_SERVICES_SIGNERS",
+                    Some(
+                        r#"[{"url":"https://A:443/b","shareIndex":1},{"url":"https://a/b","shareIndex":2}]"#
+                            .into(),
+                    ),
+                )],
+                "invalid value for PNP_ODIS_SERVICES_SIGNERS: signers 1 and 2 have the same URL; \
+                 list each signer only once"
+                    .into(),
+            ),
+            (
+                "same quota request URL after dropping the fragment",
+                vec![(
+                    "PNP_ODIS_SERVICES_SIGNERS",
+                    Some(r#"[{"url":"http://a"},{"url":"http://a/quotaStatus#note"}]"#.into()),
+                )],
+                "invalid value for PNP_ODIS_SERVICES_SIGNERS: signers 1 and 2 have the same URL; \
+                 list each signer only once"
                     .into(),
             ),
             (

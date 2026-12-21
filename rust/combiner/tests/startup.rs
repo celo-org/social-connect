@@ -40,6 +40,26 @@ fn config_error_is_printed_with_its_message() {
 }
 
 #[test]
+fn duplicate_signer_url_reports_both_entries_without_printing_credentials() {
+    let output = run_combiner(&[(
+        "PNP_ODIS_SERVICES_SIGNERS",
+        r#"[
+            {"url":"https://user:secret@s0"},
+            {"url":"https://s1"},
+            {"url":"https://user:secret@s0"}
+        ]"#,
+    )]);
+
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "failed to load config: invalid value for PNP_ODIS_SERVICES_SIGNERS: \
+         signers 1 and 3 have the same URL; list each signer only once\n"
+    );
+    assert_eq!(String::from_utf8(output.stdout).unwrap(), "");
+}
+
+#[test]
 fn startup_check_error_is_logged_with_its_message() {
     let key_versions = key_versions();
     let output = run_combiner(&[

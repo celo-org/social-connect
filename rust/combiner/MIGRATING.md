@@ -87,6 +87,10 @@ Each refusal names the variable and says what to change.
   appended, such as an empty string, a host name without a scheme or a URL that ends in a space.
   The TS combiner starts, and every call to that signer fails unless its entry has a `fallbackUrl`.
   The combiner calls the URL as written, trailing slash included.
+- Two signer entries with the same parsed `/quotaStatus` request URL. The check ignores host case,
+  default ports and URL fragments. A trailing slash on the signer URL matters because it gives
+  `//quotaStatus` instead of `/quotaStatus`. The TS combiner accepts duplicates and can count one
+  signer's answers twice toward the threshold.
 - Two signer entries with the same `shareIndex`.
 - A signer list or key version list that is not valid JSON of the expected shape.
 - `PNP_ODIS_SERVICES_TIMEOUT_MILLISECONDS` or `PNP_FULL_NODE_TIMEOUT_MS` of 0.
