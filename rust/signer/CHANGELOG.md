@@ -19,3 +19,6 @@
   parser, which deserializes into typed request structs without `Value` or `RawValue`
   fields. The identified response-parsing attack path affects the combiner and requires
   a compromised or malicious configured signer; it is not a public-client-only attack.
+- At startup the signer waits up to 60 s for a Postgres database it cannot reach, instead of
+  stopping at the first failed try. A startup probe must allow for the wait; see "Database
+  configuration" in [MIGRATING.md](MIGRATING.md).
