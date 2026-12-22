@@ -35,6 +35,11 @@
       "commitMessageAction": "refresh yarn.lock"
     },
     {
+      "description": "A crate update also raises the version Cargo.toml asks for. Without that the lock refresh, which resolves crates as they were 7 days ago, can take a younger update back.",
+      "matchManagers": ["cargo"],
+      "rangeStrategy": "bump"
+    },
+    {
       "description": "The alloy crates share types, so a build needs them all on the same release.",
       "matchManagers": ["cargo"],
       "matchPackageNames": ["/^alloy/"],
@@ -83,6 +88,10 @@
       "minimumReleaseAge": null
     }
   ],
+  "vulnerabilityAlerts": {
+    "description": "Renovate applies these settings over the package rules and changes only the lock file by default, so the range has to be raised here too. This covers npm as well.",
+    "rangeStrategy": "bump"
+  },
   "lockFileMaintenance": {
     "description": [
       "Crates that only Cargo.lock names get no update of their own, so refresh the whole lock file once a month.",

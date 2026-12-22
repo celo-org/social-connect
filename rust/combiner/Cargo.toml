@@ -2,7 +2,7 @@
 name = "odis-combiner"
 edition.workspace = true
 authors.workspace = true
-version = "5.0.0-beta.0"
+version = "5.0.0-beta.1"
 license.workspace = true
 rust-version.workspace = true
 exclude.workspace = true
@@ -35,16 +35,16 @@ tracing = { workspace = true }
 [dev-dependencies]
 alloy-signer = { workspace = true }
 alloy-signer-local = { workspace = true }
-flate2 = "1"
+flate2 = "1.1.11"
 http-body-util = { workspace = true }
-hyper = { version = "1", features = ["client", "http1"] }
-hyper-util = { version = "0.1", features = ["tokio"] }
+hyper = { version = "1.13.1", features = ["client", "http1"] }
+hyper-util = { version = "0.1.22", features = ["tokio"] }
 k256 = { workspace = true, features = ["ecdsa"] }
 odis-signer = { path = "../signer" }
 rand_chacha = { workspace = true }
 rand_core = { workspace = true }
 sha2 = { workspace = true }
 tempfile = { workspace = true }
-testcontainers = { version = "0.29", features = ["host-port-exposure"] }
+testcontainers = { version = "0.29.2", features = ["host-port-exposure"] }
 tower = { workspace = true, features = ["util"] }
 tracing-subscriber = { workspace = true }
