@@ -8,7 +8,7 @@ import {
   AuthenticationMethod,
   CombinerEndpoint,
   PnpQuotaRequest,
-  PnpQuotaResponseSchema,
+  isPnpQuotaResponse,
   SignMessageRequest,
 } from './protocol'
 import {
@@ -59,7 +59,7 @@ function queryQuota(options?: OdisQueryOptions) {
     quotaBody,
     serviceContext,
     CombinerEndpoint.PNP_QUOTA,
-    PnpQuotaResponseSchema,
+    isPnpQuotaResponse,
     { Authorization: 'authorization' },
     options,
   )
@@ -353,7 +353,7 @@ const functions: [
         quotaBody,
         serviceContext,
         CombinerEndpoint.PNP_QUOTA,
-        PnpQuotaResponseSchema,
+        isPnpQuotaResponse,
         { Authorization: 'authorization' },
         ...rest,
       ),
@@ -611,7 +611,7 @@ describe('5.x positional calls', () => {
           quotaBody,
           serviceContext,
           CombinerEndpoint.PNP_QUOTA,
-          PnpQuotaResponseSchema,
+          isPnpQuotaResponse,
           { Authorization: 'authorization' },
           undefined,
           // @ts-expect-error an argument after the options
@@ -624,6 +624,34 @@ describe('5.x positional calls', () => {
     expect(signer.sign191).not.toHaveBeenCalled()
     expect(fetchSpy).not.toHaveBeenCalled()
   })
+
+  // A 5.x caller passes a schema object as the fourth argument, or `undefined` where it still
+  // imports one of the removed schemas.
+  it.each([
+    ['undefined', undefined],
+    ['a schema object', { decode: () => ({}) }],
+  ])(
+    'throw before they fetch when the fourth argument of queryOdis is %s, not a function',
+    async (_, isResponse) => {
+      const fetchSpy = jest
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(async () => Response.json(quotaAnswer))
+
+      await expect(
+        typeErrorMessageOf(
+          queryOdis(
+            quotaBody,
+            serviceContext,
+            CombinerEndpoint.PNP_QUOTA,
+            // @ts-expect-error a fourth argument that is not a function
+            isResponse,
+            { Authorization: 'authorization' },
+          ),
+        ),
+      ).resolves.toBe('queryOdis: isResponse must be a function')
+      expect(fetchSpy).not.toHaveBeenCalled()
+    },
+  )
 })
 
 // TypeScript refuses these arguments; plain JavaScript gets what the call makes of them.
@@ -639,7 +667,7 @@ describe('arguments wider than the parameter types', () => {
         serviceContext,
         // @ts-expect-error a GET route, which takes no signed body
         CombinerEndpoint.STATUS,
-        PnpQuotaResponseSchema,
+        isPnpQuotaResponse,
         { Authorization: 'authorization' },
       ),
     )

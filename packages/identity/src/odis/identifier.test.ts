@@ -276,6 +276,32 @@ describe(getObfuscatedIdentifier, () => {
       ).rejects.toThrow(new Error('Invalid phone number, expected E.164 format'))
       expect(fetchSpy).not.toHaveBeenCalled()
     })
+
+    // The mocked client blinds a message to itself, so a number it accepts comes back as base64.
+    it.each(['+12', '+123456789012345'])(
+      'blinds %j, which has 2 or 15 digits, the bounds of E.164',
+      async (phoneNumber) => {
+        const blsBlindingClient = new WasmBlsBlindingClient(serviceContext.odisPubKey)
+        await expect(
+          getBlindedIdentifier(phoneNumber, IdentifierPrefix.PHONE_NUMBER, blsBlindingClient),
+        ).resolves.toBe(Buffer.from(phoneNumber).toString('base64'))
+      },
+    )
+
+    it.each([
+      '+1',
+      '+1234567890123456',
+      '+01234567',
+      '+14155550000\n',
+      '+１４１５５５５００００',
+      ' +14155550000',
+      '+1 415 555 0000',
+    ])('refuses to blind %j, which is not in E.164 format', async (phoneNumber) => {
+      const blsBlindingClient = new WasmBlsBlindingClient(serviceContext.odisPubKey)
+      await expect(
+        getBlindedIdentifier(phoneNumber, IdentifierPrefix.PHONE_NUMBER, blsBlindingClient),
+      ).rejects.toThrow(new Error('Invalid phone number, expected E.164 format'))
+    })
   })
 })
 

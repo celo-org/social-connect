@@ -5,9 +5,9 @@ describe('@celo/identity', () => {
       'CombinerEndpoint',
       'KEY_VERSION_HEADER',
       'OdisUtils',
-      'PnpQuotaResponseSchema',
-      'SignMessageResponseSchema',
       'WarningMessage',
+      'isPnpQuotaResponse',
+      'isSignMessageResponse',
       'signWithRawKey',
     ])
   })

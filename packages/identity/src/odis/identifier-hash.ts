@@ -54,7 +54,9 @@ export const getPrefixedIdentifier = (
  * Concatenates the plaintext prefixed identifier with the pepper derived by hashing the unblinded
  * signature returned by ODIS.
  *
- * @param sha3 Hash function (i.e. soliditySha3) to use to generate the identifier
+ * @param sha3 Hash function to use to generate the identifier, such as
+ * `soliditySha3({ type: 'string', value })` of web3-utils 1.10.4, which `getIdentifierHash` in
+ * identifier.ts reproduces
  * @param plaintextIdentifier Off-chain identifier, ex: phone number, twitter handle, email, etc.
  * @param identifierPrefix Standardized prefix used to prevent collisions between identifiers
  * @param pepper Hash of the unblinded signature returned by ODIS

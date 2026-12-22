@@ -1,7 +1,7 @@
 import { Address } from 'viem'
 import { OdisError, OdisErrorCode, throwIfAborted } from './errors'
 import { checkOptions, PnpQuotaOptions } from './options'
-import { CombinerEndpoint, PnpQuotaRequest, PnpQuotaResponseSchema } from './protocol'
+import { CombinerEndpoint, PnpQuotaRequest, isPnpQuotaResponse } from './protocol'
 import { AuthSigner, getOdisPnpRequestAuth, queryOdis, ServiceContext } from './query'
 
 export type { PnpQuotaOptions }
@@ -50,7 +50,7 @@ export async function getPnpQuotaStatus(
     body,
     context,
     CombinerEndpoint.PNP_QUOTA,
-    PnpQuotaResponseSchema,
+    isPnpQuotaResponse,
     {
       Authorization: await getOdisPnpRequestAuth(body, signer),
     },
