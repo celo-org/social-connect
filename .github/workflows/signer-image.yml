@@ -3,8 +3,10 @@ name: Signer image
 
 # Builds only when an input of dockerfiles/Dockerfile-signer-rs changes.
 #
-# A release is a git tag named odis-rs-signer-<version>. The prefix must not
-# start with odis-signer-, which the TS signer's release tags use.
+# A release is a git tag named odis-signer-<version>, which must name the version
+# in rust/signer/Cargo.toml. The TS signer's tags on release/odis-ts-4.x have the
+# same prefix and versions below 5. A tag runs the workflows of the commit it
+# names, so each tag builds only the image of its own branch.
 on:
   push:
     paths:
@@ -16,7 +18,7 @@ on:
     branches:
       - main
     tags:
-      - 'odis-rs-signer-*'
+      - 'odis-signer-*'
   pull_request:
     paths:
       - 'dockerfiles/Dockerfile-signer-rs'
@@ -71,11 +73,31 @@ jobs:
       # TODO: turn the image scan on. It is off in every image workflow in this repo.
       trivy-enabled: false
 
+  version:
+    name: Signer version matches the tag
+    if: |
+      startsWith(github.ref, 'refs/tags/odis-signer-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      # Read from the [package] table without cargo, which would first install the
+      # toolchain that rust-toolchain.toml names.
+      - name: Check that the tag names the version in rust/signer/Cargo.toml
+        run: |
+          version=$(awk -F'"' '/^\[/ { in_package = ($0 == "[package]") } in_package && /^version = / { print $2; exit }' rust/signer/Cargo.toml)
+          if [ "$GITHUB_REF_NAME" != "odis-signer-$version" ]; then
+            echo "The tag $GITHUB_REF_NAME does not name the version in rust/signer/Cargo.toml, $version" >&2
+            exit 1
+          fi
+
   tag:
     uses: celo-org/reusable-workflows/.github/workflows/docker-build.yaml@v3.2
     name: Signer image (tag)
+    needs: version
     if: |
-      startsWith(github.ref, 'refs/tags/odis-rs-signer-')
+      startsWith(github.ref, 'refs/tags/odis-signer-')
     permissions:
       actions: read
       contents: write

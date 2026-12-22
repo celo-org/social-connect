@@ -26,4 +26,5 @@ tracing-subscriber = { workspace = true, features = ["env-filter", "json"] }
 [dev-dependencies]
 alloy-signer = { workspace = true }
 alloy-signer-local = { workspace = true }
+k256 = { workspace = true, features = ["getrandom"] }
 tower = { workspace = true, features = ["util"] }

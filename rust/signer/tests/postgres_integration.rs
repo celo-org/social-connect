@@ -30,7 +30,9 @@ use odis_signer::request_service::{
 };
 use odis_signer::server::build_router_with_services;
 
-/// The default of `DB_TIMEOUT`.
+/// The default of `DB_TIMEOUT`. It also bounds opening a connection, which takes
+/// a few hundred milliseconds in a test build on a busy machine, so a shorter one
+/// makes the tests fail at random.
 const DB_TIMEOUT: Duration = Duration::from_millis(1000);
 
 /// The same checksummed address in mixed and lower case; both must collapse to
@@ -61,8 +63,9 @@ const POSTGRES_IMAGE_TAG: &str = "16-alpine";
 /// a hard error instead of a skip, so the Postgres suite can never silently
 /// no-op and hide a regression.
 async fn start_postgres() -> Option<(ContainerAsync<GenericImage>, String)> {
-    // testcontainers-modules 0.15 requires testcontainers 0.27. Keep the small
-    // Postgres setup here so both Docker suites can use the released 0.28 client.
+    // The Postgres setup stays here rather than coming from testcontainers-modules,
+    // which pins one minor version of testcontainers and releases after it, so a
+    // testcontainers update would wait for a modules release.
     match GenericImage::new("postgres", POSTGRES_IMAGE_TAG)
         .with_exposed_port(5432.tcp())
         .with_wait_for(WaitFor::message_on_stderr(
@@ -747,7 +750,7 @@ async fn stalled_statement_fails_after_the_timeout() {
     let Some((_node, url)) = start_postgres().await else {
         return;
     };
-    let svc = PostgresPnpRequestService::new(&url, Duration::from_millis(200))
+    let svc = PostgresPnpRequestService::new(&url, DB_TIMEOUT)
         .await
         .unwrap();
     let addr: Address = TEST_ADDRESS.parse().unwrap();
@@ -780,7 +783,7 @@ async fn pruning_is_not_limited_by_the_statement_timeout() {
     let Some((_node, url)) = start_postgres().await else {
         return;
     };
-    let svc = PostgresPnpRequestService::new(&url, Duration::from_millis(200))
+    let svc = PostgresPnpRequestService::new(&url, DB_TIMEOUT)
         .await
         .unwrap();
 
@@ -797,7 +800,7 @@ async fn pruning_is_not_limited_by_the_statement_timeout() {
 
     // The delete waits on the lock for longer than the timeout, then succeeds.
     let pruning = tokio::spawn(async move { svc.delete_old_requests(7).await });
-    tokio::time::sleep(Duration::from_millis(600)).await;
+    tokio::time::sleep(DB_TIMEOUT + Duration::from_millis(500)).await;
     lock.rollback().await.unwrap();
 
     assert_eq!(pruning.await.unwrap(), Ok(0));

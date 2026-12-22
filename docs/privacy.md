@@ -37,7 +37,7 @@ Here is a concrete example:
 - **Alice's phone number**: `+12345678901`
 - The ODIS pepper for Alice's phone number: `SqXDxoTdBpKH2`
 - The obfuscation pattern: `sha3({prefix}://{plaintextIdentifier}__{pepper})`
-- The actual obfuscation: `sha3('tel://+123456789__SqXDxoTdBpKH2')` = `0x8b578f2053a41113066b8410ca2d952a27b5f4531838ff54ca68e7c5cc7caf47`
+- The actual obfuscation: `sha3('tel://+12345678901__SqXDxoTdBpKH2')` = `0x8b578f2053a41113066b8410ca2d952a27b5f4531838ff54ca68e7c5cc7caf47`
 - **Alice's obfuscated phone number**: `0x8b578f2053a41113066b8410ca2d952a27b5f4531838ff54ca68e7c5cc7caf47`
 
 ### Identifier Types and Prefixes

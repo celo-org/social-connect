@@ -2,7 +2,7 @@
 name = "odis-signer"
 edition.workspace = true
 authors.workspace = true
-version.workspace = true
+version = "5.0.0-beta.0"
 license.workspace = true
 rust-version.workspace = true
 exclude.workspace = true
@@ -13,8 +13,9 @@ async-trait = { workspace = true }
 axum = { workspace = true }
 base64 = { workspace = true }
 bincode = { workspace = true }
+celo-threshold-bls = { workspace = true }
 dotenvy = { workspace = true }
-google-cloud-secretmanager-v1 = "1"
+google-cloud-secretmanager-v1 = "2"
 hex = { workspace = true }
 moka = { workspace = true, features = ["future"] }
 odis-common = { path = "../common" }
@@ -22,7 +23,6 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 sqlx = { version = "0.9", features = ["runtime-tokio", "sqlite", "postgres", "tls-rustls"] }
 thiserror = { workspace = true }
-threshold-bls = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
 metrics = { workspace = true }
 metrics-exporter-prometheus = { workspace = true }
@@ -34,10 +34,10 @@ tracing = { workspace = true }
 alloy-signer = { workspace = true }
 alloy-signer-local = { workspace = true }
 http-body-util = { workspace = true }
-k256 = { workspace = true, features = ["ecdsa"] }
+k256 = { workspace = true, features = ["ecdsa", "getrandom"] }
 rand_chacha = { workspace = true }
 rand_core = { workspace = true }
 sha2 = { workspace = true }
 tempfile = { workspace = true }
-testcontainers = "0.28"
+testcontainers = "0.29"
 tracing-subscriber = { workspace = true, features = ["env-filter", "json"] }

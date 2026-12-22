@@ -375,42 +375,65 @@ mod tests {
         }
     }
 
+    /// Starts a server on a free local port that answers every request with 404 and a page that
+    /// names the path and query it was asked for, as many web servers and proxies do.
+    async fn spawn_echoing_server() -> String {
+        let app = axum::Router::new().fallback(|uri: axum::http::Uri| async move {
+            let page = format!("{uri} was not found");
+            (axum::http::StatusCode::NOT_FOUND, page)
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        url
+    }
+
     #[tokio::test]
     async fn provider_url_stays_out_of_full_node_logs() {
-        // A closed port makes each failure a transport error, which names the URL.
-        let port = {
+        // Nothing listens on a closed port, so sending fails. The echoing server's page is part
+        // of the error text, and the page names the URL.
+        let closed_port = {
             let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-            listener.local_addr().unwrap().port()
+            format!("http://{}", listener.local_addr().unwrap())
         };
-        let url = format!("http://127.0.0.1:{port}/v3/SECRET-KEY-123?key=SECRET-QUERY-456");
-        let service = ClientAccountService::new(&config_for(url, None)).unwrap();
-        let capture = LogCapture::default();
-        let _guard = capture.install();
+        let cases = [
+            (closed_port, "error sending request"),
+            (
+                spawn_echoing_server().await,
+                "<BLOCKCHAIN_PROVIDER>?<BLOCKCHAIN_PROVIDER> was not found",
+            ),
+        ];
+        for (server, error_text) in cases {
+            let url = format!("{server}/v3/SECRET-KEY-123?key=SECRET-QUERY-456");
+            let service = ClientAccountService::new(&config_for(url, None)).unwrap();
+            let capture = LogCapture::default();
+            let _guard = capture.install();
 
-        assert_eq!(
-            service.get_dek(Address::ZERO).await,
-            Err(OdisError::FailureToGetDek)
-        );
-        assert_eq!(
-            service.get_total_quota(Address::ZERO).await,
-            Err(OdisError::FailureToGetTotalQuota)
-        );
-        assert_eq!(
-            service.verify_chain_id().await,
-            Err(OdisError::FullNodeError)
-        );
+            assert_eq!(
+                service.get_dek(Address::ZERO).await,
+                Err(OdisError::FailureToGetDek)
+            );
+            assert_eq!(
+                service.get_total_quota(Address::ZERO).await,
+                Err(OdisError::FailureToGetTotalQuota)
+            );
+            assert_eq!(
+                service.verify_chain_id().await,
+                Err(OdisError::FullNodeError)
+            );
 
-        let logs = capture.text();
-        for message in [
-            "failed to fetch DEK",
-            "failed to fetch total paid",
-            "failed to fetch the full node's chain ID",
-        ] {
-            assert!(logs.contains(message), "{logs}");
+            let logs = capture.text();
+            for message in [
+                "failed to fetch DEK",
+                "failed to fetch total paid",
+                "failed to fetch the full node's chain ID",
+            ] {
+                assert!(logs.contains(message), "{logs}");
+            }
+            assert_eq!(logs.matches(error_text).count(), 3, "{logs}");
+            assert!(!logs.contains("SECRET-KEY-123"), "{logs}");
+            assert!(!logs.contains("SECRET-QUERY-456"), "{logs}");
         }
-        assert!(logs.contains("<BLOCKCHAIN_PROVIDER>"), "{logs}");
-        assert!(!logs.contains("SECRET-KEY-123"), "{logs}");
-        assert!(!logs.contains("SECRET-QUERY-456"), "{logs}");
     }
 
     #[tokio::test]

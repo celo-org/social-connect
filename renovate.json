@@ -34,11 +34,11 @@
     },
     {
       "description": [
-        "threshold-bls is the signing code, so it stays on its reviewed revision until someone moves it by hand.",
-        "It takes a rand_core 0.6 RNG, so rand_core and rand_chacha move with it. Renovate names a git dependency by its URL, so the rule matches dependency names."
+        "celo-threshold-bls is the signing code, so it stays on its reviewed release until someone moves it by hand.",
+        "It takes a rand_core 0.6 RNG, so rand_core and rand_chacha move with it."
       ],
       "matchManagers": ["cargo"],
-      "matchDepNames": ["threshold-bls", "rand_core", "rand_chacha"],
+      "matchPackageNames": ["celo-threshold-bls", "rand_core", "rand_chacha"],
       "enabled": false
     },
     {
@@ -72,7 +72,7 @@
   "lockFileMaintenance": {
     "description": [
       "Crates that only Cargo.lock names get no update of their own, so refresh the whole lock file once a month.",
-      "A refresh has no release timestamp, so a minimumReleaseAge would keep its stability check pending forever: Renovate lifts that only for a lock file without git sources, and threshold-bls is one. Cargo checks the age instead, see the cargo config."
+      "A refresh has no release timestamp, so Renovate's age check stays off for it. Cargo checks the age of each crate instead, see the cargo config."
     ],
     "enabled": true,
     "commitMessageAction": "refresh lock files",
