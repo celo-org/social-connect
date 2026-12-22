@@ -3,10 +3,6 @@
   "extends": ["local>celo-org/.github:renovate-config"],
   "packageRules": [
     {
-      "matchManagers": ["npm"],
-      "enabled": false
-    },
-    {
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["patch", "minor"],
       "groupName": "devDependencies (non-major)"
@@ -16,9 +12,27 @@
       "matchPackageNames": ["/@celo/"]
     },
     {
-      "groupName": "eslint",
-      "enabled": false,
-      "matchPackageNames": ["/eslint/"]
+      "description": "The Rust wallet-key vector generator loads @celo/utils from the root node_modules, where this dependency puts it, so its version moves only by hand.",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["e2e/package.json"],
+      "matchPackageNames": ["@celo/utils"],
+      "enabled": false
+    },
+    {
+      "description": [
+        "A major npm update waits on the Dependency Dashboard until someone ticks it, as most cannot merge without other work: TypeScript 7 is outside the range of ts-jest and typescript-eslint, @noble/curves 2 is ESM-only, and the Node versions in engines, @types/node and @tsconfig/* move by hand.",
+        "Security updates open a PR regardless."
+      ],
+      "matchManagers": ["npm", "custom.regex"],
+      "matchUpdateTypes": ["major", "replacement"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "yarn.lock is refreshed in a PR of its own, so a failure on one lock file does not hold back the other.",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "additionalBranchPrefix": "npm-",
+      "commitMessageAction": "refresh yarn.lock"
     },
     {
       "description": "The alloy crates share types, so a build needs them all on the same release.",
@@ -75,7 +89,7 @@
       "A refresh has no release timestamp, so Renovate's age check stays off for it. Cargo checks the age of each crate instead, see the cargo config."
     ],
     "enabled": true,
-    "commitMessageAction": "refresh lock files",
+    "commitMessageAction": "refresh Cargo.lock",
     "minimumReleaseAge": null,
     "schedule": ["* * 1 * *"]
   },
