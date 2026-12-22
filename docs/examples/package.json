@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@celo/abis": "^13.0.0",
-    "@celo/base": "^7.0.0",
     "@celo/identity": "workspace:^"
   },
   "devDependencies": {

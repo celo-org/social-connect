@@ -476,7 +476,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@celo/base@npm:^7.0.0, @celo/base@npm:^7.0.3":
+"@celo/base@npm:^7.0.3":
   version: 7.0.4
   resolution: "@celo/base@npm:7.0.4"
   checksum: 10/39b0fcae2bfe5b56b33c7082b72f000cdd7ee6726a0b8b69b7ec3ffad6530de9ab680f9b20af6098ed740f53e0a68901e6dec5beee0bd2bcc47bcd1f6483ee33
@@ -8365,7 +8365,6 @@ __metadata:
   resolution: "odis-example-scripts@workspace:docs/examples"
   dependencies:
     "@celo/abis": "npm:^13.0.0"
-    "@celo/base": "npm:^7.0.0"
     "@celo/identity": "workspace:^"
     prettier: "npm:2.7.1"
   languageName: unknown
