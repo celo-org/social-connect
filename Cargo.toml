@@ -11,41 +11,42 @@ members = ["rust/combiner", "rust/common", "rust/signer"]
 resolver = "2"
 
 [workspace.dependencies]
-alloy = { version = "2.5", features = ["contract", "k256", "provider-http", "rpc-types", "sol-types"] }
-alloy-signer = "2.5"
-alloy-signer-local = "2.5"
-async-trait = "0.1"
-axum = "0.8"
-base64 = "0.23"
+# Each version is the one Cargo.lock holds. The lock refresh resolves crates as they were 7 days
+# ago, so a lower version here would let it take a younger update back.
+alloy = { version = "2.9.0", features = ["contract", "k256", "provider-http", "rpc-types", "sol-types"] }
+alloy-signer = "2.9.0"
+alloy-signer-local = "2.9.0"
+async-trait = "0.1.92"
+axum = "0.8.9"
+base64 = "0.23.1"
 bincode = "1"
 # Pinned to one release so that `cargo update` cannot move the signing code unnoticed.
 celo-threshold-bls = "=0.3.0-beta.1"
-dotenvy = "0.15"
-futures = "0.3"
-hex = "0.4"
-http-body-util = "0.1"
-k256 = "0.14"
-metrics = "0.25"
+dotenvy = "0.15.7"
+futures = "0.3.34"
+hex = "0.4.3"
+http-body-util = "0.1.5"
+k256 = "0.14.0"
+metrics = "0.25.1"
 # The services serve `/metrics` from their own routers, so the default features, the exporter's
 # HTTP listener and push gateway, go unused. The listener also switches on HTTP/2 in axum's server.
-metrics-exporter-prometheus = { version = "0.19", default-features = false }
-moka = "0.12"
+metrics-exporter-prometheus = { version = "0.19.0", default-features = false }
+moka = "0.12.16"
 rand_chacha = "0.3"
 rand_core = "0.6"
-reqwest = { version = "0.13", default-features = false }
-rustls = { version = "0.23", default-features = false }
-serde = "1"
-# The floor is the fix for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659. It keeps the
-# lock refresh, which resolves crates as they were 7 days ago, from going back below it.
+reqwest = { version = "0.13.5", default-features = false }
+rustls = { version = "0.23.49", default-features = false }
+serde = "1.0.230"
+# 1.0.157 is the fix for RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659.
 serde_json = "1.0.157"
-sha2 = "0.11"
-tempfile = "3"
-thiserror = "2"
-tokio = "1"
-tower = "0.5"
-tower-http = "0.7"
-tracing = "0.1"
-tracing-subscriber = "0.3"
+sha2 = "0.11.3"
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+tokio = "1.54.2"
+tower = "0.5.3"
+tower-http = "0.7.1"
+tracing = "0.1.45"
+tracing-subscriber = "0.3.24"
 
 [profile.dev]
 # Line tables keep file and line in backtraces, dependencies included. Leaving out variable and

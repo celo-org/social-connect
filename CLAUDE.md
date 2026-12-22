@@ -108,11 +108,13 @@ Subjects follow [Scoped Commits](https://scopedcommits.com): `<scope>: <descript
 - Add a `resolutions` pin only for a security fix that the direct dependency hasn't picked up
   yet, and remove it once it has. A pin freezes the version, so a later advisory against it
   stays unfixed.
-- A crate updated by hand for a security advisory also takes the fixed version as its
-  requirement in `Cargo.toml`, as in `serde_json = "1.0.157"`. Renovate's monthly lock refresh
-  resolves crates as they were 7 days ago, and without that floor it moves a younger fix back to
-  the vulnerable release; with it, the refresh fails until the fix is old enough. A crate that
-  only `Cargo.lock` names has no requirement to raise, so check its version in the refresh PR.
+- `Cargo.toml` asks for the version `Cargo.lock` holds, as in `serde_json = "1.0.157"`. Renovate
+  raises both in a crate's PR; do the same by hand. Its monthly lock refresh resolves crates as
+  they were 7 days ago, and with a lower version in `Cargo.toml` it moves a younger update back,
+  security fixes included. With the right one, the refresh fails until the update is old enough.
+  The crates Renovate skips (`celo-threshold-bls`, `rand_core`, `rand_chacha`, `bincode`) keep
+  theirs. A crate that only `Cargo.lock` names has no requirement to raise, so check its version
+  in the refresh PR.
 
 ## Rust Signer Port
 
