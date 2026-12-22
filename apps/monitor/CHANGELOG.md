@@ -47,6 +47,8 @@
 
 - `yarn loadTest` runs the compiled script from `dist/` instead of compiling the source with `ts-node`, so run `yarn build` first, and again after a change.
 
+- Deploy with `firebase-tools` 16.
+
 ## 3.1.0
 
 ### Minor Changes
