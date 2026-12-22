@@ -292,7 +292,7 @@ const { obfuscatedIdentifier } = await OdisUtils.Identifier.getObfuscatedIdentif
 
 #### Browsers and React Native
 
-The default client throws in a browser or a React Native app. There, pass a client of your own as the `blsBlindingClient` option. It implements `BlsBlindingClient`, which you can import from `@celo/identity/lib/odis/bls-blinding-client`:
+The default client throws in a browser or a React Native app. There, pass a client of your own as the `blsBlindingClient` option. It implements `BlsBlindingClient`, which you can import from `@celo/identity`:
 
 ```typescript
 interface BlsBlindingClient {

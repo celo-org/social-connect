@@ -1,6 +1,5 @@
 import { generateKeys, generateMnemonic, MnemonicStrength } from '@celo/cryptographic-utils'
-import { OdisUtils } from '@celo/identity'
-import { AuthSigner, getServiceContext, OdisContextName } from '@celo/identity/lib/odis/query'
+import { AuthSigner, getServiceContext, OdisContextName, OdisUtils } from '@celo/identity'
 import {
   ensureLeading0x,
   normalizeAddressWith0x,

@@ -1,2 +1,6 @@
 export { OdisUtils } from './odis'
+export * from './odis/bls-blinding-client'
+export * from './odis/identifier'
 export * from './odis/protocol'
+export * from './odis/query'
+export * from './odis/quota'

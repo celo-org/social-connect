@@ -1,6 +1,5 @@
 import { federatedAttestationsABI, odisPaymentsABI, stableTokenABI } from '@celo/abis'
-import { OdisUtils } from '@celo/identity'
-import { AuthSigner, OdisContextName, ServiceContext } from '@celo/identity/lib/odis/query'
+import { AuthSigner, OdisContextName, OdisUtils, ServiceContext } from '@celo/identity'
 import {
   Address,
   createPublicClient,
