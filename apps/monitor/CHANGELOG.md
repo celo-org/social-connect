@@ -49,6 +49,8 @@
 
 - Deploy with `firebase-tools` 16.
 
+- Upgrade `firebase-functions` from 6 to 7.
+
 - Remove the `config:get:*` and `config:set:*` scripts. They read and wrote Firebase's `functions.config()`, which the monitor does not read: its settings are in `.env.<project>`.
 
 ## 3.1.0
