@@ -68,11 +68,7 @@ jobs:
       - name: Install yarn dependencies
         # The runner's yarn is Yarn 1, which hands over to the release .yarnrc.yml names in
         # yarnPath. That works on Node 26 too, which ships no corepack.
-        #
-        # Skips the resolution check. It passes in a local yarn install --immutable --check-resolutions,
-        # but has not been tried in Yarn's hardened mode (on for pull_request runs in a public
-        # repository), which also adds --refresh-lockfile, so the flag stays until it has.
-        run: yarn install --no-check-resolutions
+        run: yarn install
       - name: Save node cache
         # Install puts the same files here on every Node version, as no dependency builds at
         # install, so one leg saves. Only main saves: an entry a PR saves is scoped to that PR, and
