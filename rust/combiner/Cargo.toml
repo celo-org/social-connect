@@ -2,7 +2,7 @@
 name = "odis-combiner"
 edition.workspace = true
 authors.workspace = true
-version = "5.0.0-beta.0"
+version = "5.0.0-beta.1"
 license.workspace = true
 rust-version.workspace = true
 exclude.workspace = true
