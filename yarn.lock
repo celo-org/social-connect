@@ -548,7 +548,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@celo/utils@npm:^8.0.0":
+"@celo/utils@npm:8.0.3":
   version: 8.0.3
   resolution: "@celo/utils@npm:8.0.3"
   dependencies:
@@ -8806,9 +8806,8 @@ __metadata:
   resolution: "odis-e2e@workspace:e2e"
   dependencies:
     "@celo/abis": "npm:^13.0.0"
-    "@celo/base": "npm:^7.0.0"
     "@celo/identity": "workspace:^"
-    "@celo/utils": "npm:^8.0.0"
+    "@celo/utils": "npm:8.0.3"
     "@types/node-fetch": "npm:^2.5.7"
     bignumber.js: "npm:^9.1.2"
     blind-threshold-bls: "npm:@celo/blind-threshold-bls@1.0.0-beta"

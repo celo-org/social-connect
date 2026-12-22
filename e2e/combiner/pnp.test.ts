@@ -1,4 +1,3 @@
-import { sleep } from '@celo/base'
 import {
   CombinerEndpoint,
   ErrorMessages,
@@ -15,6 +14,7 @@ import { normalizeAddressWith0x } from '@celo/utils/lib/address'
 import threshold_bls from 'blind-threshold-bls'
 import { randomBytes } from 'crypto'
 import fetch from 'node-fetch'
+import { setTimeout as sleep } from 'timers/promises'
 import { Address, Hex } from 'viem'
 import { waitForTransactionReceipt } from 'viem/actions'
 import {

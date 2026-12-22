@@ -1,4 +1,3 @@
-import { ensureLeading0x, sleep } from '@celo/base'
 import {
   AuthenticationMethod,
   KEY_VERSION_HEADER,
@@ -10,8 +9,10 @@ import {
   SignMessageResponseSuccess,
   WarningMessage,
 } from '@celo/identity'
+import { ensureLeading0x } from '@celo/utils/lib/address'
 import threshold_bls from 'blind-threshold-bls'
 import { randomBytes } from 'crypto'
+import { setTimeout as sleep } from 'timers/promises'
 import { Account, Address, createWalletClient, http } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
 import { celo, celoSepolia } from 'viem/chains'
