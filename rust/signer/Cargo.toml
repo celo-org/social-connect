@@ -15,7 +15,7 @@ base64 = { workspace = true }
 bincode = { workspace = true }
 celo-threshold-bls = { workspace = true }
 dotenvy = { workspace = true }
-google-cloud-secretmanager-v1 = "2.0.0"
+google-cloud-secretmanager-v1 = "2.1.0"
 hex = { workspace = true }
 moka = { workspace = true, features = ["future"] }
 odis-common = { path = "../common" }
