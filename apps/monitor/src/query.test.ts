@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
-import { OdisContextName } from '@celo/identity'
+import { OdisContextName, signWithRawKey, WasmBlsBlindingClient } from '@celo/identity'
+import { Hex, verifyMessage } from 'viem'
 import { queryOdisForQuota, queryOdisForSalt } from './query'
-import { ACCOUNT_ADDRESS, PRIVATE_KEY } from './resources'
+import { ACCOUNT_ADDRESS, deks, PRIVATE_KEY } from './resources'
 
 const CHAIN = { rpcURL: 'http://localhost', chainID: 11142220 }
 const ACCOUNT = '0x6037800e91eaa703e38bad40c01410bbdf0fea7e'
@@ -18,6 +19,8 @@ let sent: SentRequest[]
 // Records each request and refuses it, so no test reaches ODIS.
 beforeEach(() => {
   sent = []
+  // A set PHONE_NUMBER would replace the random numbers of wallet-signed requests.
+  delete process.env.PHONE_NUMBER
   globalThis.fetch = async (_url, init) => {
     sent.push({
       body: String(init?.body),
@@ -64,12 +67,51 @@ test('without a private key each quota request comes from a new account', async 
   assert.notEqual(accounts[0], accounts[1])
 })
 
-test('a DEK-signed request comes from the built-in account', async () => {
-  await assert.rejects(queryOdisForSalt(CHAIN, OdisContextName.CELO_SEPOLIA, undefined, true), {
-    message: 'odisAuthError',
-  })
+// The load test starts a second's requests together, so they run at the same time.
+const saltRequests = async (count: number, useDEK: boolean): Promise<SentRequest[]> => {
+  const results = await Promise.allSettled(
+    Array.from({ length: count }, () =>
+      queryOdisForSalt(CHAIN, OdisContextName.CELO_SEPOLIA, undefined, useDEK),
+    ),
+  )
+  for (const result of results) {
+    assert.equal(result.status, 'rejected')
+    assert.equal(result.reason.message, 'odisAuthError')
+  }
+  assert.equal(sent.length, count)
+  return sent
+}
+
+test('wallet-signed salt requests each come from a new account that signed them', async () => {
+  const requests = await saltRequests(2, false)
+  const accounts = requests.map(({ body }) => JSON.parse(body).account)
+
+  assert.notEqual(accounts[0], accounts[1])
+  for (const [i, { body, authorization }] of requests.entries()) {
+    assert.match(accounts[i], /^0x[0-9a-f]{40}$/)
+    assert.ok(
+      await verifyMessage({ address: accounts[i], message: body, signature: authorization as Hex }),
+    )
+  }
+})
+
+test('DEK-signed salt requests come from the built-in account, signed with its DEK', async () => {
+  const [{ body, authorization }] = await saltRequests(1, true)
 
   assert.equal(ACCOUNT_ADDRESS, ACCOUNT)
-  assert.equal(sent.length, 1)
-  assert.equal(JSON.parse(sent[0].body).account, ACCOUNT)
+  assert.equal(JSON.parse(body).account, ACCOUNT)
+  assert.equal(authorization, signWithRawKey(body, deks[0].privateKey))
 })
+
+for (const useDEK of [false, true]) {
+  test(`salt requests sent together ask for different numbers, useDEK ${useDEK}`, async (t) => {
+    // Only the blinding client sees the number; the request holds it blinded. The spy calls through.
+    const blindMessage = t.mock.method(WasmBlsBlindingClient.prototype, 'blindMessage')
+
+    await saltRequests(10, useDEK)
+
+    const numbers = blindMessage.mock.calls.map((call) => call.arguments[0])
+    assert.equal(numbers.length, 10)
+    assert.equal(new Set(numbers).size, 10)
+  })
+}

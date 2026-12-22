@@ -12,7 +12,6 @@ import {
 } from './resources'
 
 const getLogger = () => rootLogger('odis-monitor')
-let phoneNumber: string
 
 const defaultPhoneNumber = defineString('PHONE_NUMBER')
 
@@ -43,7 +42,7 @@ export const queryOdisForSalt = async (
     'Querying ODIS for salt',
   )
 
-  const { accountAddress, authSigner } = await getAuthSignerAndAccount(
+  const { accountAddress, authSigner, phoneNumber } = await getAuthSignerAndAccount(
     blockchainProvider,
     useDEK,
     privateKey,
@@ -138,6 +137,7 @@ async function getAuthSignerAndAccount(
 ) {
   let authSigner: AuthSigner
   let accountAddress: Address
+  let phoneNumber: string
 
   if (useDEK) {
     // im not sure why this is like this
@@ -161,5 +161,5 @@ async function getAuthSignerAndAccount(
     }
     phoneNumber = defaultPhoneNumber.value() || generateRandomPhoneNumber()
   }
-  return { accountAddress, authSigner, privateKey }
+  return { accountAddress, authSigner, phoneNumber }
 }

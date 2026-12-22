@@ -45,6 +45,10 @@
 
 - The monitor makes a new private key at random instead of from a mnemonic, and derives accounts with viem. It no longer depends on `@celo/base`, `@celo/cryptographic-utils`, `@celo/utils` or `@celo/wallet-local`. The requests it sends for a given key are unchanged.
 
+- Without `--privateKey` or `--useDEK`, the load test sends each second's requests in one burst. Making a key from a mnemonic took several milliseconds, which spread the requests out, capped the rate and counted towards the reported latency. Latency figures are therefore not comparable with those of earlier versions.
+
+- Each load-test request asks for its own random phone number with `--useDEK` too. Requests sent together all asked for the same number.
+
 - `yarn loadTest` runs the compiled script from `dist/` instead of compiling the source with `ts-node`, so run `yarn build` first, and again after a change.
 
 - Deploy with `firebase-tools` 16.

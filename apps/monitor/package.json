@@ -15,7 +15,7 @@
     "build": "yarn run --top-level tsc  ",
     "bundle": "node scripts/bundle.mjs",
     "lint": "yarn run --top-level eslint .",
-    "test": "node --test dist/query.test.js",
+    "test": "yarn build && node --test dist/query.test.js",
     "loadTest": "node dist/scripts/run-load-test.js run"
   },
   "dependencies": {
