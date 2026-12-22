@@ -11,27 +11,20 @@
     "deploy": "yarn firebase deploy --only functions:odisMonitorScheduleFunctionPNPGen2",
     "deploy:celo-sepolia": "yarn deploy --project phone-number-privacy-sepolia",
     "deploy:mainnet": "yarn deploy --project celo-pgpnp-mainnet",
-    "config:get:celo-sepolia": "yarn firebase functions:config:get --project phone-number-privacy-sepolia",
-    "config:get:mainnet": "yarn firebase functions:config:get --project celo-pgpnp-mainnet",
-    "config:set:celo-sepolia": "yarn firebase functions:config:set --project phone-number-privacy-sepolia",
-    "config:set:mainnet": "yarn firebase functions:config:set --project celo-pgpnp-mainnet",
     "clean": "yarn run --top-level tsc --build --clean",
     "build": "yarn run --top-level tsc  ",
     "bundle": "node scripts/bundle.mjs",
     "lint": "yarn run --top-level eslint .",
-    "loadTest": "ts-node src/scripts/run-load-test.ts run"
+    "test": "yarn build && node --test dist/query.test.js",
+    "loadTest": "node dist/scripts/run-load-test.js run"
   },
   "dependencies": {
-    "@celo/base": "^7.0.0",
-    "@celo/cryptographic-utils": "^6.0.0",
     "@celo/identity": "workspace:^",
-    "@celo/utils": "^8.0.0",
-    "@celo/wallet-local": "^6.0.4",
     "bunyan": "1.8.15",
     "bunyan-debug-stream": "2.0.0",
     "bunyan-gke-stackdriver": "0.1.2",
     "firebase-admin": "^13.5.0",
-    "firebase-functions": "^6.4.0",
+    "firebase-functions": "^7.4.1",
     "viem": "^2.21.54",
     "yargs": "^14.0.0"
   },
@@ -39,8 +32,7 @@
     "@types/bunyan": "1.8.11",
     "@types/node": "24.19.1",
     "esbuild-wasm": "^0.28.2",
-    "firebase-tools": "^14.15.2",
-    "ts-node": "^10.9.1",
+    "firebase-tools": "^16.0.1",
     "typescript": "~6.0.3"
   },
   "engines": {

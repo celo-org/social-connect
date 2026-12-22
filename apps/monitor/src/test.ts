@@ -1,4 +1,3 @@
-import { sleep } from '@celo/base'
 import {
   CombinerEndpoint,
   ErrorMessages,
@@ -7,6 +6,7 @@ import {
   PnpClientQuotaStatus,
 } from '@celo/identity'
 import { performance } from 'perf_hooks'
+import { setTimeout as sleep } from 'timers/promises'
 import { Hex } from 'viem'
 import { rootLogger } from './logger'
 import { ChainInfo, queryOdisForQuota, queryOdisForSalt } from './query'

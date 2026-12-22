@@ -43,6 +43,20 @@
 
 - 9fef910: Remove the signer's e2e quota bypass: `TEST_QUOTA_BYPASS_PERCENTAGE` is no longer read, the `test_quota_bypassed_requests` metric is gone, and the monitor's load test loses its `--bypassQuota` option.
 
+- The monitor makes a new private key at random instead of from a mnemonic, and derives accounts with viem. It no longer depends on `@celo/base`, `@celo/cryptographic-utils`, `@celo/utils` or `@celo/wallet-local`. The requests it sends for a given key are unchanged.
+
+- Without `--privateKey` or `--useDEK`, the load test sends each second's requests in one burst. Making a key from a mnemonic took several milliseconds, which spread the requests out, capped the rate and counted towards the reported latency. Latency figures are therefore not comparable with those of earlier versions.
+
+- Each load-test request asks for its own random phone number with `--useDEK` too. Requests sent together all asked for the same number.
+
+- `yarn loadTest` runs the compiled script from `dist/` instead of compiling the source with `ts-node`, so run `yarn build` first, and again after a change.
+
+- Deploy with `firebase-tools` 16.
+
+- Upgrade `firebase-functions` from 6 to 7.
+
+- Remove the `config:get:*` and `config:set:*` scripts. They read and wrote Firebase's `functions.config()`, which the monitor does not read: its settings are in `.env.<project>`.
+
 ## 3.1.0
 
 ### Minor Changes

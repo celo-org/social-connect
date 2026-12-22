@@ -90,7 +90,7 @@ jobs:
       # on every Node version.
       - name: Check that the monitor's load test starts
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.all-checks }}
-        # ts-node type-checks every module the load test imports; --help stops before any request.
+        # Loads the compiled load test with every module it imports; --help stops before any request.
         run: yarn workspace @celo/phone-number-privacy-monitor run loadTest --help
       - name: Check licenses
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.all-checks }}
@@ -104,6 +104,9 @@ jobs:
       - name: Run Identity Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: yarn --cwd=packages/identity test
+      - name: Run monitor tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.all-checks }}
+        run: yarn workspace @celo/phone-number-privacy-monitor run test
       - name: Check the identity package
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: yarn workspace @celo/identity run check:package

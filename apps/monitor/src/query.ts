@@ -1,24 +1,19 @@
-import { generateKeys, generateMnemonic, MnemonicStrength } from '@celo/cryptographic-utils'
 import { AuthSigner, getServiceContext, OdisContextName, OdisUtils } from '@celo/identity'
-import {
-  ensureLeading0x,
-  normalizeAddressWith0x,
-  privateKeyToAddress,
-} from '@celo/utils/lib/address'
 import { defineString } from 'firebase-functions/params'
 import { Address } from 'viem'
-import { privateKeyToAccount } from 'viem/accounts'
+import { generatePrivateKey } from 'viem/accounts'
 import { genSessionID, rootLogger } from './logger'
-import { dekAuthSigner, generateRandomPhoneNumber, PRIVATE_KEY } from './resources'
+import {
+  accountFromPrivateKey,
+  dekAuthSigner,
+  generateRandomPhoneNumber,
+  PRIVATE_KEY,
+  requestAddress,
+} from './resources'
 
 const getLogger = () => rootLogger('odis-monitor')
-let phoneNumber: string
 
 const defaultPhoneNumber = defineString('PHONE_NUMBER')
-const newPrivateKey = async () => {
-  const mnemonic = await generateMnemonic(MnemonicStrength.s256_24words)
-  return (await generateKeys(mnemonic)).privateKey
-}
 
 export type ChainInfo = {
   rpcURL: string
@@ -47,7 +42,7 @@ export const queryOdisForSalt = async (
     'Querying ODIS for salt',
   )
 
-  const { accountAddress, authSigner } = await getAuthSignerAndAccount(
+  const { accountAddress, authSigner, phoneNumber } = await getAuthSignerAndAccount(
     blockchainProvider,
     useDEK,
     privateKey,
@@ -98,12 +93,12 @@ export const queryOdisForQuota = async (
   )
 
   if (!privateKey || Math.random() > privateKeyPercentage * 0.01) {
-    privateKey = await newPrivateKey()
+    privateKey = generatePrivateKey()
   }
 
-  const account = privateKeyToAccount(ensureLeading0x(privateKey))
+  const account = accountFromPrivateKey(privateKey)
 
-  const accountAddress = normalizeAddressWith0x(privateKeyToAddress(privateKey))
+  const accountAddress = requestAddress(account)
 
   const authSigner: AuthSigner = {
     authenticationMethod: OdisUtils.Query.AuthenticationMethod.WALLET_KEY,
@@ -142,22 +137,23 @@ async function getAuthSignerAndAccount(
 ) {
   let authSigner: AuthSigner
   let accountAddress: Address
+  let phoneNumber: string
 
   if (useDEK) {
     // im not sure why this is like this
     if (!privateKey || Math.random() > privateKeyPercentage * 0.01) {
       privateKey = PRIVATE_KEY
     }
-    accountAddress = normalizeAddressWith0x(privateKeyToAddress(privateKey)) as Address
+    accountAddress = requestAddress(accountFromPrivateKey(privateKey))
     authSigner = dekAuthSigner(0)
     phoneNumber = generateRandomPhoneNumber()
   } else {
     // im not sure why this is like this.
     if (!privateKey || Math.random() > privateKeyPercentage * 0.01) {
-      privateKey = await newPrivateKey()
+      privateKey = generatePrivateKey()
     }
-    accountAddress = normalizeAddressWith0x(privateKeyToAddress(privateKey)) as Address
-    const account = privateKeyToAccount(ensureLeading0x(privateKey))
+    const account = accountFromPrivateKey(privateKey)
+    accountAddress = requestAddress(account)
 
     authSigner = {
       authenticationMethod: OdisUtils.Query.AuthenticationMethod.WALLET_KEY,
@@ -165,5 +161,5 @@ async function getAuthSignerAndAccount(
     }
     phoneNumber = defaultPhoneNumber.value() || generateRandomPhoneNumber()
   }
-  return { accountAddress, authSigner, privateKey }
+  return { accountAddress, authSigner, phoneNumber }
 }

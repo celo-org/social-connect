@@ -45,6 +45,8 @@ yarn --cwd=packages/identity test
 ## Testing
 
 Jest is configured at root level. Tests are colocated with source in `*.test.ts` or `*.spec.ts` files.
+The monitor's tests run on Node's test runner instead, from `dist/`. They need `@celo/identity` built,
+so run `yarn build` before `yarn test` in a fresh checkout.
 
 E2E tests run against deployed ODIS instances. Set the version variable to the version the
 service under test reports at `/status`; the suite compares it with the version the service
