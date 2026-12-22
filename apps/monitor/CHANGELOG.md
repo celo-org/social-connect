@@ -49,6 +49,8 @@
 
 - Deploy with `firebase-tools` 16.
 
+- Remove the `config:get:*` and `config:set:*` scripts. They read and wrote Firebase's `functions.config()`, which the monitor does not read: its settings are in `.env.<project>`.
+
 ## 3.1.0
 
 ### Minor Changes
