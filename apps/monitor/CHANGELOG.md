@@ -43,6 +43,8 @@
 
 - 9fef910: Remove the signer's e2e quota bypass: `TEST_QUOTA_BYPASS_PERCENTAGE` is no longer read, the `test_quota_bypassed_requests` metric is gone, and the monitor's load test loses its `--bypassQuota` option.
 
+- The monitor makes a new private key at random instead of from a mnemonic, and derives accounts with viem. It no longer depends on `@celo/base`, `@celo/cryptographic-utils`, `@celo/utils` or `@celo/wallet-local`. The requests it sends for a given key are unchanged.
+
 ## 3.1.0
 
 ### Minor Changes

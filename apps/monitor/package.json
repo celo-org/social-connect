@@ -19,14 +19,11 @@
     "build": "yarn run --top-level tsc  ",
     "bundle": "node scripts/bundle.mjs",
     "lint": "yarn run --top-level eslint .",
+    "test": "node --test dist/query.test.js",
     "loadTest": "ts-node src/scripts/run-load-test.ts run"
   },
   "dependencies": {
-    "@celo/base": "^7.0.0",
-    "@celo/cryptographic-utils": "^6.0.0",
     "@celo/identity": "workspace:^",
-    "@celo/utils": "^8.0.0",
-    "@celo/wallet-local": "^6.0.4",
     "bunyan": "1.8.15",
     "bunyan-debug-stream": "2.0.0",
     "bunyan-gke-stackdriver": "0.1.2",

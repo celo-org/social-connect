@@ -1,12 +1,9 @@
 import { AuthenticationMethod, EncryptionKeySigner } from '@celo/identity'
-import {
-  ensureLeading0x,
-  normalizeAddressWith0x,
-  privateKeyToAddress,
-} from '@celo/utils/lib/address'
+import { Address, Hex } from 'viem'
+import { PrivateKeyAccount, privateKeyToAccount } from 'viem/accounts'
 
 export const PRIVATE_KEY = '2c63bf6d60b16c8afa13e1069dbe92fef337c23855fff8b27732b3e9c6e7efd4'
-export const ACCOUNT_ADDRESS = normalizeAddressWith0x(privateKeyToAddress(PRIVATE_KEY)) // 0x6037800e91eaa703e38bad40c01410bbdf0fea7e
+export const ACCOUNT_ADDRESS = requestAddress(accountFromPrivateKey(PRIVATE_KEY)) // 0x6037800e91eaa703e38bad40c01410bbdf0fea7e
 
 interface DEK {
   privateKey: string
@@ -35,8 +32,21 @@ export const deks: DEK[] = [
 export const dekAuthSigner = (index: number): EncryptionKeySigner => {
   return {
     authenticationMethod: AuthenticationMethod.ENCRYPTION_KEY,
-    rawKey: ensureLeading0x(deks[index].privateKey),
+    rawKey: `0x${deks[index].privateKey}`,
   }
+}
+
+/** Takes a key with or without a leading 0x. viem drops the first two characters unchecked. */
+export function accountFromPrivateKey(privateKey: string): PrivateKeyAccount {
+  return privateKeyToAccount((privateKey.startsWith('0x') ? privateKey : `0x${privateKey}`) as Hex)
+}
+
+/**
+ * The address as the monitor sends it to ODIS: in lower case, because TS signers keep quota per
+ * spelling of the address.
+ */
+export function requestAddress(account: PrivateKeyAccount): Address {
+  return account.address.toLowerCase() as Address
 }
 
 export function generateRandomPhoneNumber() {
