@@ -20,7 +20,7 @@
     "bundle": "node scripts/bundle.mjs",
     "lint": "yarn run --top-level eslint .",
     "test": "node --test dist/query.test.js",
-    "loadTest": "ts-node src/scripts/run-load-test.ts run"
+    "loadTest": "node dist/scripts/run-load-test.js run"
   },
   "dependencies": {
     "@celo/identity": "workspace:^",
@@ -37,7 +37,6 @@
     "@types/node": "24.19.1",
     "esbuild-wasm": "^0.28.2",
     "firebase-tools": "^14.15.2",
-    "ts-node": "^10.9.1",
     "typescript": "~6.0.3"
   },
   "engines": {

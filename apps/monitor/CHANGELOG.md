@@ -45,6 +45,8 @@
 
 - The monitor makes a new private key at random instead of from a mnemonic, and derives accounts with viem. It no longer depends on `@celo/base`, `@celo/cryptographic-utils`, `@celo/utils` or `@celo/wallet-local`. The requests it sends for a given key are unchanged.
 
+- `yarn loadTest` runs the compiled script from `dist/` instead of compiling the source with `ts-node`, so run `yarn build` first, and again after a change.
+
 ## 3.1.0
 
 ### Minor Changes

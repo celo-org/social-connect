@@ -9,8 +9,5 @@
     "isolatedModules": true
   },
   "include": ["src", "index.d.ts"],
-  "compileOnSave": true,
-  "ts-node": {
-    "files": true
-  }
+  "compileOnSave": true
 }

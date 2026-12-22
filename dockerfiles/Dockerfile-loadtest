@@ -40,7 +40,7 @@ RUN yarn workspaces foreach -ipv --topological-dev  -R --from @celo/phone-number
 RUN yarn workspaces focus @celo/phone-number-privacy-monitor --production
 RUN rm -r .git
 
-# Setup and run the signer application.
+# Setup and run the load test.
 ENV NODE_ENV=production
 WORKDIR /celo-phone-number-privacy/apps/monitor
 EXPOSE 8080
