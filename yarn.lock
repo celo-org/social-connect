@@ -506,7 +506,7 @@ __metadata:
     "@types/bunyan": "npm:1.8.11"
     "@types/node": "npm:24.19.1"
     bunyan: "npm:1.8.15"
-    bunyan-debug-stream: "npm:2.0.0"
+    bunyan-debug-stream: "npm:2.0.1"
     bunyan-gke-stackdriver: "npm:0.1.2"
     esbuild-wasm: "npm:^0.28.2"
     firebase-admin: "npm:^13.5.0"
@@ -3919,15 +3919,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bunyan-debug-stream@npm:2.0.0":
-  version: 2.0.0
-  resolution: "bunyan-debug-stream@npm:2.0.0"
+"bunyan-debug-stream@npm:2.0.1":
+  version: 2.0.1
+  resolution: "bunyan-debug-stream@npm:2.0.1"
   dependencies:
-    colors: "npm:^1.0.3"
+    colors: "npm:1.4.0"
     exception-formatter: "npm:^1.0.4"
   peerDependencies:
     bunyan: "*"
-  checksum: 10/d0207cdb1272591962c5255d12f1f0f3483e6adbce6e104fcbe3bc7ca6acd999b3c2c5e70c2d229f8edb1e1ca73ba1a2a43bc74e1a16b1b788f12a11b980cdb0
+  checksum: 10/c42f5e9cd037e4cfe52d97ed916a9b5e7c268938de8bce0ee6ab7a36d4bc9f73d9b588eaff7449c268d34163c6cb7d58f293afe85998ad33f2960a479a0aeb1f
   languageName: node
   linkType: hard
 
@@ -4309,7 +4309,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"colors@npm:^1.0.3":
+"colors@npm:1.4.0, colors@npm:^1.0.3":
   version: 1.4.0
   resolution: "colors@npm:1.4.0"
   checksum: 10/90b2d5465159813a3983ea72ca8cff75f784824ad70f2cc2b32c233e95bcfbcda101ebc6d6766bc50f57263792629bfb4f1f8a4dfbd1d240f229fc7f69b785fc
