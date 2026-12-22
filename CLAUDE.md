@@ -112,9 +112,8 @@ Subjects follow [Scoped Commits](https://scopedcommits.com): `<scope>: <descript
   raises both in a crate's PR; do the same by hand. Its monthly lock refresh resolves crates as
   they were 7 days ago, and with a lower version in `Cargo.toml` it moves a younger update back,
   security fixes included. With the right one, the refresh fails until the update is old enough.
-  The crates Renovate skips (`celo-threshold-bls`, `rand_core`, `rand_chacha`, `bincode`) keep
-  theirs. A crate that only `Cargo.lock` names has no requirement to raise, so check its version
-  in the refresh PR.
+  The crates Renovate skips (`celo-threshold-bls`, `rand_core`, `rand_chacha`) keep theirs. A crate
+  that only `Cargo.lock` names has no requirement to raise, so check its version in the refresh PR.
 
 ## Rust Signer Port
 
