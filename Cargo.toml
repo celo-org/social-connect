@@ -13,9 +13,9 @@ resolver = "2"
 [workspace.dependencies]
 # Each version is the one Cargo.lock holds. The lock refresh resolves crates as they were 7 days
 # ago, so a lower version here would let it take a younger update back.
-alloy = { version = "2.9.0", features = ["contract", "k256", "provider-http", "rpc-types", "sol-types"] }
-alloy-signer = "2.9.0"
-alloy-signer-local = "2.9.0"
+alloy = { version = "2.9.1", features = ["contract", "k256", "provider-http", "rpc-types", "sol-types"] }
+alloy-signer = "2.9.1"
+alloy-signer-local = "2.9.1"
 async-trait = "0.1.92"
 axum = "0.8.9"
 base64 = "0.23.1"
